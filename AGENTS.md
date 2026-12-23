@@ -18,15 +18,15 @@ SlowFare shows fast flight search on top of slow, inconsistent supplier APIs. Th
 
 ## Commands
 
-PHP and Composer run in Docker, not on the host. Fill in each command once it works, and keep this table correct.
+PHP and Composer run in Docker, not on the host. Keep this table correct.
 
 | Task | Command |
 |---|---|
-| Start the project | _not set up yet_ |
-| Run all tests | _not set up yet_ |
-| Run one test | _not set up yet_ |
-| Static analysis and types | _not set up yet_ |
-| Code style | _not set up yet_ |
+| Start the project | `docker compose up -d --build --wait` |
+| Run all tests | `docker compose -f compose.dev.yml run --rm check` (PHP), `npm test` in `frontend/`, `supplier-sim/`, `e2e/` |
+| Run one test | `docker compose -f compose.dev.yml run --rm check vendor/bin/pest --filter="..."` |
+| Static analysis and types | `docker compose -f compose.dev.yml run --rm check composer stan`, `npm run typecheck` |
+| Code style | `docker compose -f compose.dev.yml run --rm --no-deps php composer fix` |
 
 Host ports: use only 8110-8119.
 
