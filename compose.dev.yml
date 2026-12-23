@@ -1,23 +1,39 @@
-# Tools for tests and code checks:
-#   docker compose -f compose.dev.yml run --rm php composer test
-# Separate from compose.yml, so tests never touch the running demo.
+# Tools for developers, separate from compose.yml, so tests never touch the running demo.
+#
+#   docker compose -f compose.dev.yml run --rm check             all PHP checks
+#   docker compose -f compose.dev.yml run --rm check composer test
+#   docker compose -f compose.dev.yml run --rm php composer fix  tools that change your files
 name: slowfare-dev
 
+x-php: &php
+  image: slowfare-dev:local
+  build:
+    context: .
+    target: dev
+  # The base image checks a web server, which does not run here.
+  healthcheck: { disable: true }
+
 services:
-  php:
-    build:
-      context: .
-      target: dev
-    image: slowfare-dev:local
-    # The image checks a web server, which does not run here.
-    healthcheck: { disable: true }
+  # Runs on a copy of the code, so it is fast on every system.
+  check:
+    <<: *php
+    entrypoint: ["sh", "/source/docker/check-entrypoint.sh"]
+    command: ["composer", "check"]
     volumes:
-      - .:/srv/slowfare
+      - .:/source:ro
       - vendor:/srv/slowfare/vendor
       - composer-cache:/tmp/composer-cache
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+
+  # Runs on your files.
+  php:
+    <<: *php
+    volumes:
+      - .:/srv/slowfare
+      - vendor:/srv/slowfare/vendor
+      - composer-cache:/tmp/composer-cache
 
   postgres:
     image: postgres:17-alpine

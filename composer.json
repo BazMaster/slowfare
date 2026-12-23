@@ -21,8 +21,9 @@
             "@php artisan package:discover --ansi"
         ],
         "test": "pest",
-        "stan": "phpstan analyse --memory-limit=1G",
+        "stan": "phpstan analyse --memory-limit=1G --no-progress",
         "style": "pint --test",
+        "fix": "pint",
         "check": ["@style", "@stan", "@test"]
     },
     "config": {
