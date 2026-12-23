@@ -1,0 +1,41 @@
+.controls {
+    align-self: start;
+}
+
+.controls > .quiet {
+    margin-block: 0.5rem 1rem;
+}
+
+.control {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: 0.875rem;
+    border-top: 1px solid var(--line);
+}
+
+.control-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    font-size: 0.875rem;
+}
+
+[data-working='false'] .control-title span,
+.control-breaker[data-state='open'] strong {
+    color: var(--bad);
+    font-weight: 600;
+}
+
+.control-breaker {
+    color: var(--ink-quiet);
+    font-size: 0.875rem;
+}
+
+.control-breaker strong {
+    color: var(--ink);
+}
+
+.control .button {
+    justify-self: start;
+}
