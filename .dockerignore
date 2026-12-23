@@ -1,0 +1,14 @@
+.git
+.github
+.local
+.env*
+**/node_modules
+vendor
+frontend/dist
+supplier-sim
+e2e
+benchmarks
+docs
+tests
+bootstrap/cache/*.php
+storage/logs/*.log

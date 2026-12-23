@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Suppliers;
+
+use App\Resilience\Deadline;
+use App\Suppliers\Contracts\SupplierException;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\RequestOptions;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Sleep;
+
+/**
+ * One HTTP client with the same rules for every supplier: a timeout that respects
+ * the deadline, a few quick retries for errors, and one kind of exception.
+ */
+final readonly class SupplierHttp
+{
+    private const int ATTEMPTS = 3;
+
+    private const int RETRY_DELAY_MS = 200;
+
+    private const int CURL_TIMEOUT = 28;
+
+    public function __construct(
+        private Factory $http,
+        private string $baseUrl,
+        private int $timeoutSeconds,
+    ) {}
+
+    /** @param array<string, string|int> $query */
+    public function get(string $path, Deadline $deadline, array $query = []): Response
+    {
+        return $this->send('GET', $path, $deadline, [RequestOptions::QUERY => $query]);
+    }
+
+    /** @param array<string, string|int> $body */
+    public function postJson(string $path, Deadline $deadline, array $body): Response
+    {
+        return $this->send('POST', $path, $deadline, [RequestOptions::JSON => $body]);
+    }
+
+    /**
+     * Returns any answer below 500. All supplier calls only read data, so repeating them is safe.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    private function send(string $method, string $path, Deadline $deadline, array $options): Response
+    {
+        $lastError = SupplierException::timedOut();
+
+        for ($attempt = 1; $attempt <= self::ATTEMPTS && ! $deadline->hasPassed(); $attempt++) {
+            try {
+                $response = $this->http
+                    ->baseUrl($this->baseUrl)
+                    ->connectTimeout(2)
+                    ->withOptions([RequestOptions::TIMEOUT => min($this->timeoutSeconds, $deadline->secondsLeft())])
+                    ->send($method, $path, $options);
+
+                if (! $response->serverError()) {
+                    return $response;
+                }
+
+                $lastError = SupplierException::unavailable($response->toException());
+            } catch (ConnectionException $e) {
+                // A supplier that is too slow once will be too slow again: do not spend the time twice.
+                if ($this->isTimeout($e)) {
+                    throw SupplierException::timedOut($e);
+                }
+
+                $lastError = SupplierException::unreachable($e);
+            }
+
+            if ($attempt < self::ATTEMPTS) {
+                Sleep::for(self::RETRY_DELAY_MS * $attempt)->milliseconds();
+            }
+        }
+
+        throw $lastError;
+    }
+
+    private function isTimeout(ConnectionException $e): bool
+    {
+        $cause = $e->getPrevious();
+
+        return $cause instanceof ConnectException
+            && ($cause->getHandlerContext()['errno'] ?? null) === self::CURL_TIMEOUT;
+    }
+}
