@@ -20,7 +20,7 @@ return [
         'class' => AlphaSupplier::class,
         'url' => $simulator,
         'timeout' => 10,
-        'workers' => 3,
+        'workers' => 5,
     ],
     'bravo' => [
         'name' => 'Bravo Travel',

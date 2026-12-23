@@ -115,12 +115,12 @@ final readonly class StartSearch
             return false;
         }
 
-        $this->collector->add($search, $supplier, $cached->offers, OfferSource::Cache, $cached->checkedAt);
-
-        if ($freshness === Freshness::Stale) {
-            return false;
+        if ($freshness === Freshness::Fresh) {
+            return $this->collector->completeFromCache($search, $supplier, $cached);
         }
 
-        return $this->collector->complete($search, $supplier, OfferSource::Cache);
+        $this->collector->add($search, $supplier, $cached->offers, OfferSource::Cache, $cached->checkedAt);
+
+        return false;
     }
 }
