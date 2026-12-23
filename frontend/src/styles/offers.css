@@ -1,3 +1,8 @@
+/* The list can be narrow on a wide screen, beside the supplier controls, so its own width counts. */
+.offers {
+    container-type: inline-size;
+}
+
 .offers-header {
     display: flex;
     flex-wrap: wrap;
@@ -86,16 +91,26 @@
     }
 }
 
-@media (min-width: 48rem) {
+/* Fixed widths, so that the columns line up between rows. */
+@container (min-width: 36rem) {
     .offer {
-        /* Fixed widths, so that the columns line up between rows. */
-        grid-template-columns: 12.5rem 6.25rem minmax(0, 1fr) 12.5rem 8.75rem;
-        grid-template-areas: 'times journey source price select';
+        grid-template-columns: 12.5rem minmax(0, 1fr) 12.5rem 7rem;
+        grid-template-areas:
+            'times journey price select'
+            'times source price select';
+        row-gap: 0.25rem;
         align-items: center;
     }
 
     .offer-source {
         text-align: left;
+    }
+}
+
+@container (min-width: 48rem) {
+    .offer {
+        grid-template-columns: 12.5rem 6.25rem minmax(0, 1fr) 12.5rem 8.75rem;
+        grid-template-areas: 'times journey source price select';
     }
 }
 
