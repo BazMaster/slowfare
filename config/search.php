@@ -20,7 +20,7 @@ return [
 
     'circuit_breaker' => [
         'failure_threshold' => 3,
-        'pause_seconds' => 20,
+        'pause_seconds' => 45,
         'trial_seconds' => 60,
     ],
 
