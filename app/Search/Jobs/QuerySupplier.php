@@ -26,8 +26,8 @@ final class QuerySupplier implements ShouldQueue
 {
     use Queueable;
 
-    /** A second try only helps when a worker died. Supplier errors are handled below. */
-    public int $tries = 2;
+    /** SupplierHttp repeats failed requests. Repeating the whole job would come after the deadline. */
+    public int $tries = 1;
 
     /** Longer than any search, shorter than retry_after in config/queue.php. */
     public int $timeout = 60;
@@ -61,24 +61,29 @@ final class QuerySupplier implements ShouldQueue
             return;
         }
 
-        $checkedAt = CarbonImmutable::now();
+        $askedAt = $firstAskedAt = CarbonImmutable::now();
         $offers = [];
 
         try {
             foreach ($suppliers->get($this->supplier)->search($search->criteria(), $search->deadline()) as $batch) {
-                $collector->add($search, $this->supplier, $batch, OfferSource::Live, CarbonImmutable::now());
+                $collector->add($search, $this->supplier, $batch, OfferSource::Live, $askedAt);
                 $offers = [...$offers, ...$batch];
+                $askedAt = CarbonImmutable::now(); // The next batch is requested now.
             }
         } catch (SupplierException $e) {
-            $breaker->recordFailure($this->supplier);
+            $e->supplierAtFault ? $breaker->recordFailure($this->supplier) : $breaker->recordNothing($this->supplier);
             $collector->fail($search, $this->supplier, $e->timedOut ? RunStatus::TimedOut : RunStatus::Failed, $e->getMessage());
 
             return;
+        } catch (Throwable $e) {
+            $breaker->recordNothing($this->supplier);
+
+            throw $e; // Our own mistake: the queue records it and calls failed().
         }
 
         $breaker->recordSuccess($this->supplier);
         // The age counts from the first page: the whole list is only as fresh as its oldest price.
-        $cache->put($this->supplier, $search->criteria(), $offers, $checkedAt);
+        $cache->put($this->supplier, $search->criteria(), $offers, $firstAskedAt);
         $collector->complete($search, $this->supplier);
     }
 

@@ -30,6 +30,9 @@ final class FakeSupplier implements Supplier
     /** Runs before each batch, to look at the search from outside while it is running. */
     public ?Closure $beforeBatch = null;
 
+    /** Runs during a price check. */
+    public ?Closure $duringPriceCheck = null;
+
     /** @var list<array<string, int>> */
     public array $batches;
 
@@ -60,6 +63,8 @@ final class FakeSupplier implements Supplier
 
     public function currentPrice(string $supplierOfferId, Deadline $deadline): ?Money
     {
+        ($this->duringPriceCheck ?? static fn () => null)();
+
         if ($this->currentPrice instanceof SupplierException) {
             throw $this->currentPrice;
         }

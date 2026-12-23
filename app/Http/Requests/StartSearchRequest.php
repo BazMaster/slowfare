@@ -18,7 +18,8 @@ final class StartSearchRequest extends FormRequest
         return [
             'origin' => ['required', 'string', Rule::in($airports)],
             'destination' => ['required', 'string', Rule::in($airports), 'different:origin'],
-            'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before:+1 year'],
+            // Yesterday in UTC can still be today for the visitor.
+            'departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:yesterday', 'before:+1 year'],
             'adults' => ['required', 'integer', 'between:1,9'],
             'skip_cache' => ['boolean'],
         ];

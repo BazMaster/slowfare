@@ -52,14 +52,16 @@ final readonly class SupplierHttp
      */
     private function send(string $method, string $path, Deadline $deadline, array $options): Response
     {
-        $lastError = SupplierException::timedOut();
+        $lastError = SupplierException::outOfTime();
 
         for ($attempt = 1; $attempt <= self::ATTEMPTS && ! $deadline->hasPassed(); $attempt++) {
+            $secondsLeft = $deadline->secondsLeft();
+
             try {
                 $response = $this->http
                     ->baseUrl($this->baseUrl)
                     ->connectTimeout(2)
-                    ->withOptions([RequestOptions::TIMEOUT => min($this->timeoutSeconds, $deadline->secondsLeft())])
+                    ->withOptions([RequestOptions::TIMEOUT => min($this->timeoutSeconds, $secondsLeft)])
                     ->send($method, $path, $options);
 
                 if (! $response->serverError()) {
@@ -70,7 +72,9 @@ final readonly class SupplierHttp
             } catch (ConnectionException|RequestException $e) {
                 // A supplier that is too slow once will be too slow again: do not spend the time twice.
                 if ($this->isTimeout($e->getPrevious())) {
-                    throw SupplierException::timedOut($e);
+                    throw $secondsLeft < $this->timeoutSeconds
+                        ? SupplierException::outOfTime($e)
+                        : SupplierException::timedOut($e);
                 }
 
                 $lastError = SupplierException::unreachable($e);

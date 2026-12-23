@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Search;
 use App\Models\StoredOffer;
 use App\Offers\SearchCriteria;
+use App\Resilience\CircuitBreaker;
 use App\Search\Events\SearchUpdated;
 use App\Search\Jobs\CloseSearch;
 use App\Search\Jobs\QuerySupplier;
@@ -91,6 +92,39 @@ it('stops asking a supplier after three failed searches', function (): void {
         ->and($broken->searches)->toBe(3);
 });
 
+it('keeps asking a healthy supplier when only our own time runs out', function (): void {
+    $supplier = new FakeSupplier('one');
+    $supplier->error = SupplierException::outOfTime();
+    useSuppliers($supplier);
+
+    $statuses = array_map(fn (): string => startSearch()->refresh()->runs[0]->status->value, range(1, 5));
+
+    expect(array_unique($statuses))->toBe(['timed_out'])->and($supplier->searches)->toBe(5);
+});
+
+it('gives the trial call back when it ended without a verdict', function (Throwable $error): void {
+    Queue::fake();
+    $supplier = new FakeSupplier('one', ['a' => 100]);
+    useSuppliers($supplier);
+    $breaker = app(CircuitBreaker::class);
+    collect(range(1, 3))->each(fn () => $breaker->recordFailure('one'));
+    $this->travel(45)->seconds();
+
+    $supplier->beforeBatch = fn () => throw $error;
+    rescue(fn () => runSupplier(startSearch(), 'one'), report: false);
+
+    expect($breaker->allows('one'))->toBeTrue();
+})->with([[fn () => SupplierException::outOfTime()], [fn () => new LogicException('Bug')]]);
+
+it('leaves no search behind when the suppliers cannot be asked', function (): void {
+    useSuppliers(new FakeSupplier('one'));
+    Queue::shouldReceive('connection')->andThrow(new RuntimeException('Redis is down'));
+
+    $this->postJson('/api/searches', searchInput())->assertServerError();
+
+    expect(Search::query()->count())->toBe(0);
+});
+
 it('can run the same job twice', function (): void {
     Queue::fake();
     $supplier = new FakeSupplier('one', ['a' => 100, 'b' => 200]);
@@ -108,12 +142,12 @@ it('can run the same job twice', function (): void {
         ->and($search->isRunning())->toBeTrue();
 });
 
-it('does not copy offers when a job starts again after a crash', function (): void {
+it('does not copy offers when a job starts again after an error', function (): void {
     Queue::fake();
     $supplier = new FakeSupplier('one', ['a' => 100], ['b' => 200]);
     useSuppliers($supplier);
     $search = startSearch();
-    $supplier->beforeBatch = fn (int $i) => $i === 1 ? throw new LogicException('The worker dies here.') : null;
+    $supplier->beforeBatch = fn (int $i) => $i === 1 ? throw new LogicException('The job breaks here.') : null;
     rescue(fn () => runSupplier($search, 'one'), report: false);
     $firstId = StoredOffer::query()->sole()->id;
 

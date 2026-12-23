@@ -12,8 +12,13 @@ use Throwable;
  */
 final class SupplierException extends RuntimeException
 {
-    private function __construct(string $message, public readonly bool $timedOut, ?Throwable $previous = null)
-    {
+    private function __construct(
+        string $message,
+        public readonly bool $timedOut,
+        ?Throwable $previous = null,
+        /** False when our own deadline ended the call, for example after a long wait in our queue. */
+        public readonly bool $supplierAtFault = true,
+    ) {
         parent::__construct($message, previous: $previous);
     }
 
@@ -30,6 +35,12 @@ final class SupplierException extends RuntimeException
     public static function timedOut(?Throwable $previous = null): self
     {
         return new self('The supplier did not answer in time.', true, $previous);
+    }
+
+    /** Our search is over. This says nothing about the health of the supplier. */
+    public static function outOfTime(?Throwable $previous = null): self
+    {
+        return new self('There was not enough time left for this supplier.', true, $previous, supplierAtFault: false);
     }
 
     public static function unreadable(?Throwable $previous = null): self
