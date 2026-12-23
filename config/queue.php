@@ -14,7 +14,8 @@ return [
             'queue' => 'default',
             // Must stay above the timeout of every job, or a job that is still running starts twice.
             'retry_after' => 90,
-            'block_for' => null,
+            // Wait inside Redis for the next job. Polling would add up to 3 seconds to every search.
+            'block_for' => 2,
             'after_commit' => true,
         ],
     ],
