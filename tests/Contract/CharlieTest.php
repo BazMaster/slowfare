@@ -41,8 +41,8 @@ it('turns every page into its own batch and repeats a failed page', function ():
                 'flight_number' => 'KT709',
                 'origin' => 'LIS',
                 'destination' => 'BER',
-                'departs_at' => '2027-03-14T15:00:00+00:00',
-                'arrives_at' => '2027-03-14T19:35:00+01:00',
+                'departs_at' => '2027-03-14T12:20:00+00:00',
+                'arrives_at' => '2027-03-14T16:55:00+01:00',
             ]],
         ])
         // "EUR 1,661.38"
