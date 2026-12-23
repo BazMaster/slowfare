@@ -94,16 +94,18 @@ it('stops asking a supplier after three failed searches', function (): void {
 it('can run the same job twice', function (): void {
     Queue::fake();
     $supplier = new FakeSupplier('one', ['a' => 100, 'b' => 200]);
-    useSuppliers($supplier);
+    // The second supplier keeps the search open, so only the finished run can stop the repeated job.
+    useSuppliers($supplier, new FakeSupplier('two'));
     $search = startSearch();
 
     runSupplier($search, 'one');
-    $before = $search->refresh()->only(['version', 'completed_at']);
+    $before = $search->refresh()->version;
     runSupplier($search, 'one');
 
     expect(StoredOffer::query()->count())->toBe(2)
         ->and($supplier->searches)->toBe(1)
-        ->and($search->refresh()->only(['version', 'completed_at']))->toEqual($before);
+        ->and($search->refresh()->version)->toBe($before)
+        ->and($search->isRunning())->toBeTrue();
 });
 
 it('does not copy offers when a job starts again after a crash', function (): void {
@@ -152,7 +154,9 @@ it('ends at the deadline and ignores later answers', function (): void {
     expect($search->refresh()->isRunning())->toBeFalse()
         ->and($search->runs->pluck('status.value')->all())->toBe(['completed', 'timed_out'])
         ->and($added)->toBeFalse()
-        ->and($search->offers)->toHaveCount(1);
+        ->and($search->offers)->toHaveCount(1)
+        // Closing it again changes nothing.
+        ->and(app(OfferCollector::class)->closeIfOverdue($search))->toBeFalse();
 });
 
 it('ends an overdue search on reload even if the queue is dead', function (): void {
