@@ -70,6 +70,9 @@ function describeRun(run: SupplierRun): Pick<TimelineRow, 'tone' | 'status' | 'd
     const cached = run.source === 'cache'
     const offers = run.offers_count === 0 ? 'No offers' : plural(run.offers_count, 'offer')
 
+    // After a failure the visitor still sees what the cache had.
+    const kept = cached && run.offers_count > 0 ? `Showing ${plural(run.offers_count, 'cached offer')}` : offers
+
     switch (run.status) {
         case 'pending':
             return { tone: 'waiting', status: 'Queued', detail: cached ? `${offers}, will refresh` : 'Not asked yet' }
@@ -83,11 +86,11 @@ function describeRun(run: SupplierRun): Pick<TimelineRow, 'tone' | 'status' | 'd
                 ? { tone: 'good', status: 'From cache', detail: `${offers}, no call needed` }
                 : { tone: 'good', status: 'Answered', detail: offers }
         case 'failed':
-            return { tone: 'bad', status: 'Failed', detail: offers }
+            return { tone: 'bad', status: 'Failed', detail: kept }
         case 'timed_out':
-            return { tone: 'bad', status: 'Too slow', detail: `${offers} before the deadline` }
+            return { tone: 'bad', status: 'Too slow', detail: cached ? kept : `${offers} before the deadline` }
         case 'skipped':
-            return { tone: 'bad', status: 'Not called', detail: offers }
+            return { tone: 'bad', status: 'Not called', detail: kept }
     }
 }
 
