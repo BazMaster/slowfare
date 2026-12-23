@@ -1,0 +1,27 @@
+# Private notes and agent worktrees
+.local/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+vendor/
+node_modules/
+
+# Generated
+/public/app/
+/frontend/dist/
+/.phpunit.cache/
+/.phpunit.result.cache
+/e2e/test-results/
+/e2e/playwright-report/
+*.log
+*.tsbuildinfo
+
+# Editors and OS
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
