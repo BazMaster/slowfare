@@ -11,7 +11,8 @@
 
 ## Not done yet
 
-1. Push the branch `search`, open a pull request, get all CI checks green. CI has never run.
+0. Fix the offer list at about 1100 px width: "Cached price" covers the flight numbers and the Select button sticks out. Then record `docs/demo.gif` again, it shows this fault.
+1. Open a pull request from `search` to `main` and get all CI checks green. CI has never run.
 2. Independent review by an agent that did not write the code. Fix serious findings.
 3. Start from a clean clone using only the README.
 4. Merge to `main`, set description and topics, open 3-5 `good first issue` issues, enable private vulnerability reporting.
@@ -20,6 +21,6 @@
 
 ## Good to know
 
-- All work is on the local branch `search`. `main` has only the first commit.
+- All work is on the branch `search`. `main` has only the first commit.
 - Run PHP checks with the `check` service: on a mounted Windows folder they take minutes.
 - The computer restarted twice during parallel image builds. Build images one at a time.
