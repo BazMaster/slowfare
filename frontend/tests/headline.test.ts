@@ -1,0 +1,30 @@
+import { expect, it } from 'vitest'
+import { describeSearch } from '../src/search/headline'
+import { at, makeOffer, makeRun, makeSnapshot } from './factories'
+
+const answered = makeRun({ status: 'completed', source: 'live', offers_count: 1, first_offer_at: at(2.1), finished_at: at(2.1) })
+const failed = makeRun({ key: 'two', status: 'failed', finished_at: at(1) })
+const done = { status: 'completed', completed_at: at(30.4) } as const
+
+it('counts offers while the search is running', () => {
+    const headline = describeSearch(makeSnapshot({ offers: [makeOffer()], suppliers: [answered, makeRun({ key: 'two' })] }))
+    expect(headline).toMatchObject({ title: '1 offer so far', detail: 'First offers after 2.1 s' })
+})
+
+it('gives both times when the search is completed', () => {
+    const { detail } = describeSearch(makeSnapshot({ ...done, offers: [makeOffer()], suppliers: [answered] }))
+    expect(detail).toBe('Completed in 30.4 s · First offers after 2.1 s')
+})
+
+it('tells an empty route from failed suppliers', () => {
+    const empty = makeRun({ status: 'completed', source: 'live', finished_at: at(2) })
+    expect(describeSearch(makeSnapshot({ ...done, suppliers: [empty] })).title).toBe('No flights found')
+    expect(describeSearch(makeSnapshot({ ...done, suppliers: [empty, failed] })).detail).toContain('1 of 2 suppliers')
+    expect(describeSearch(makeSnapshot({ ...done, suppliers: [failed] })).title).toBe('No supplier answered')
+})
+
+it('does not announce every new offer', () => {
+    const announce = (count: number) =>
+        describeSearch(makeSnapshot({ offers: Array.from({ length: count }, () => makeOffer()) })).announcement
+    expect(announce(5)).toBe(announce(9))
+})

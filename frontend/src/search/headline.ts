@@ -1,0 +1,55 @@
+import type { Snapshot } from '../api/types'
+import { formatSeconds, plural } from '../shared/format'
+
+export type Headline = {
+    title: string
+    detail: string
+    /** Spoken by screen readers. Changes only when the search enters a new phase. */
+    announcement: string
+}
+
+const NO_ANSWER = ['failed', 'timed_out', 'skipped']
+
+/** Time from the start of the search to the first offer of any supplier. */
+export function timeToFirstOffers(snapshot: Snapshot): number | null {
+    const times = snapshot.suppliers.flatMap((s) => (s.first_offer_at === null ? [] : [Date.parse(s.first_offer_at)]))
+    return times.length === 0 ? null : Math.min(...times) - Date.parse(snapshot.started_at)
+}
+
+export function describeSearch(snapshot: Snapshot): Headline {
+    const offers = snapshot.offers.length
+    const suppliers = snapshot.suppliers.length
+    const first = timeToFirstOffers(snapshot)
+    const firstOffers = first === null ? null : `First offers after ${formatSeconds(first)}`
+
+    if (snapshot.status === 'running') {
+        if (offers === 0) {
+            const title = 'Searching'
+            return { title, detail: `Asking ${plural(suppliers, 'supplier')}. No offers yet.`, announcement: title }
+        }
+        return {
+            title: `${plural(offers, 'offer')} so far`,
+            detail: firstOffers ?? 'More suppliers are still answering.',
+            announcement: 'First offers are here. The search continues.',
+        }
+    }
+
+    const silent = snapshot.suppliers.filter((s) => NO_ANSWER.includes(s.status)).length
+    const total = formatSeconds(Date.parse(snapshot.completed_at ?? snapshot.server_time) - Date.parse(snapshot.started_at))
+
+    if (silent === suppliers && suppliers > 0) {
+        return offers === 0
+            ? finished('No supplier answered', 'Every supplier failed this time. Try the search again.')
+            : finished(plural(offers, 'offer'), 'No supplier answered in full. These are the offers we have.')
+    }
+
+    const gaps = silent === 0 ? null : `${silent} of ${plural(suppliers, 'supplier')} did not answer in full`
+    if (offers === 0) {
+        return finished('No flights found', gaps ? `${gaps}, so there may be more.` : 'Try another date or route.')
+    }
+    return finished(plural(offers, 'offer'), [`Completed in ${total}`, firstOffers, gaps].filter(Boolean).join(' · '))
+}
+
+function finished(title: string, detail: string): Headline {
+    return { title, detail, announcement: `Search finished. ${title}.` }
+}
