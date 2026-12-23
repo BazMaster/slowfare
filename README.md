@@ -1,6 +1,6 @@
 # SlowFare
 
-**Fast flight search on top of slow, inconsistent supplier APIs.** Three suppliers need 2, 8 and 30 seconds. Visitors see the first offers after about 2.
+**Fast flight search on top of slow, inconsistent supplier APIs.** Three suppliers need 2, 8 and 30 seconds. Visitors see the first offers in 2 to 3 seconds.
 
 ![A search fills up while three suppliers answer, then a price check, a cached search and a broken supplier](docs/demo.gif)
 
@@ -36,12 +36,12 @@ Date: 2026-12-23. 5 visitors at the same time, polling every 100 ms.
 
 | | Searches | Median | p95 | Max |
 |---|---|---|---|---|
-| Cold cache, first offers | 20 | 2.32 s | 2.91 s | 2.92 s |
-| Cold cache, full result | 20 | 30.71 s | 31.67 s | 31.76 s |
-| Warm cache, first offers | 100 | 0.39 s | 0.69 s | 0.78 s |
-| Warm cache, full result | 100 | 0.39 s | 0.69 s | 0.78 s |
+| Cold cache, first offers | 20 | 3.05 s | 3.39 s | 3.45 s |
+| Cold cache, full result | 20 | 32.31 s | 32.76 s | 32.85 s |
+| Warm cache, first offers | 100 | 0.93 s | 1.36 s | 1.76 s |
+| Warm cache, full result | 100 | 0.93 s | 1.36 s | 1.76 s |
 
-Run it with `docker compose run --rm benchmark`. These numbers come from one Windows 11 computer with Docker Desktop (16 threads, 8 GB for Docker) that was busy with other programs. Cold searches skip the cache and are all different. Warm searches repeat a cached one.
+Run it with `docker compose run --rm benchmark`. These numbers come from one Windows 11 computer with Docker Desktop (16 threads, 8 GB for Docker) that was busy with other programs, so expect a spread: a run a few hours earlier gave medians of 2.32 s and 0.39 s for the first offers, cold and warm. Cold searches skip the cache and are all different. Warm searches repeat a cached one.
 
 ## Limitations
 
