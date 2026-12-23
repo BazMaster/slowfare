@@ -48,7 +48,7 @@ Run it with `docker compose run --rm benchmark`. These numbers come from one Win
 - The suppliers are a simulator. No real flights, booking or payment.
 - One-way trips and one currency (EUR) only.
 - The same flight from two suppliers is shown twice.
-- Charlie has 8 workers and needs 30 seconds, so more than about 16 different uncached searches a minute will miss its offers.
+- Charlie has 8 workers and needs 30 seconds, so with more than 8 different uncached searches at once, some get only a part of its offers.
 - For local use only: no login, no rate limits. See [SECURITY.md](SECURITY.md).
 
 What comes next is in the [roadmap](docs/ROADMAP.md). To change something, see [CONTRIBUTING.md](CONTRIBUTING.md).

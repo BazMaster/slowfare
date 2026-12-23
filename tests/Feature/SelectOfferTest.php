@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Search;
+use App\Models\StoredOffer;
 use App\Offers\Money;
 use App\Suppliers\Contracts\SupplierException;
 use Tests\Fakes\FakeSupplier;
@@ -54,6 +55,22 @@ it('never confirms without an answer from the supplier', function (Money|Supplie
     'no answer' => [fn () => SupplierException::timedOut(), 'check_failed'],
     'other currency' => [fn () => new Money(10000, 'USD'), 'check_failed'],
 ]);
+
+it('saves the checked price even if a refresh changed it meanwhile', function (): void {
+    $this->supplier->currentPrice = new Money(10000, 'EUR');
+    $this->supplier->duringPriceCheck = fn () => StoredOffer::query()->update(['amount_minor' => 11000]);
+
+    ($this->select)(10000)->assertJsonPath('data.status', 'confirmed');
+
+    expect(StoredOffer::query()->sole()->amount_minor)->toBe(10000);
+});
+
+it('does not confirm an offer that a refresh removed meanwhile', function (): void {
+    $this->supplier->currentPrice = new Money(10000, 'EUR');
+    $this->supplier->duringPriceCheck = fn () => StoredOffer::query()->delete();
+
+    ($this->select)(10000)->assertOk()->assertJsonPath('data.status', 'unavailable');
+});
 
 it('needs the price the visitor saw', function (): void {
     $id = Search::query()->sole()->offers->sole()->id;

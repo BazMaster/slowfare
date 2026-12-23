@@ -70,6 +70,16 @@ final readonly class CircuitBreaker
         });
     }
 
+    /** The call ended without telling us anything about the service. A trial call may start again. */
+    public function recordNothing(string $service): void
+    {
+        $this->locked($service, function (array $circuit) use ($service): void {
+            if ($circuit['trial_until'] !== null) {
+                $this->save($service, [...$circuit, 'trial_until' => null]);
+            }
+        });
+    }
+
     public function state(string $service): CircuitState
     {
         $openUntil = $this->load($service)['open_until'];

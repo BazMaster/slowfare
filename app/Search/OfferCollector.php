@@ -7,6 +7,7 @@ namespace App\Search;
 use App\Models\Search;
 use App\Models\StoredOffer;
 use App\Models\SupplierRun;
+use App\Offers\Money;
 use App\Offers\Offer;
 use App\Search\Events\SearchUpdated;
 use Carbon\CarbonImmutable;
@@ -98,13 +99,25 @@ final readonly class OfferCollector
         });
     }
 
-    /** Saves a price that was checked again, also after the search is completed. */
-    public function updatePrice(StoredOffer $offer): void
+    /**
+     * Saves a price that was checked again, also after the search is completed.
+     *
+     * Reads the offer again under the lock: a refresh may have changed or removed it during the check.
+     */
+    public function updatePrice(StoredOffer $offer, Money $price): ?StoredOffer
     {
-        DB::transaction(function () use ($offer): void {
+        return DB::transaction(function () use ($offer, $price): ?StoredOffer {
             $search = Search::query()->lockForUpdate()->findOrFail($offer->search_id);
-            $offer->save();
+            $current = StoredOffer::query()->find($offer->id);
+
+            $current?->update([
+                'amount_minor' => $price->amountMinor,
+                'source' => OfferSource::Live,
+                'price_checked_at' => CarbonImmutable::now(),
+            ]);
             $this->publish($search);
+
+            return $current;
         });
     }
 

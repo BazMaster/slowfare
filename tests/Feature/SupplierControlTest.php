@@ -34,6 +34,12 @@ it('breaks a supplier', function (): void {
         && $request->data() === ['mode' => 'down']);
 });
 
+it('does not let other websites call the API', function (): void {
+    $this->options('/api/suppliers/alpha/mode', headers: [
+        'Origin' => 'http://other.example', 'Access-Control-Request-Method' => 'PUT',
+    ])->assertHeaderMissing('Access-Control-Allow-Origin');
+});
+
 it('refuses unknown suppliers and modes', function (): void {
     $this->putJson('/api/suppliers/delta/mode', ['mode' => 'down'])->assertNotFound();
     $this->putJson('/api/suppliers/alpha/mode', ['mode' => 'explode'])->assertUnprocessable();

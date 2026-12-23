@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Throwable;
 
 /**
  * Starts a search, or joins the same search if it is already running.
@@ -48,7 +49,14 @@ final readonly class StartSearch
                 continue; // Somebody else was faster: join their search.
             }
 
-            $this->askSuppliers($search, $criteria);
+            try {
+                $this->askSuppliers($search, $criteria);
+            } catch (Throwable $e) {
+                // Nobody may join a search that asks no suppliers.
+                $search->delete();
+
+                throw $e;
+            }
 
             return $search;
         }

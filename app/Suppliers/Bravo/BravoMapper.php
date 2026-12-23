@@ -32,7 +32,14 @@ final readonly class BravoMapper
     {
         $fare = $this->children($parent, 'Fare')[0] ?? throw new InvalidArgumentException('There is no fare.');
 
-        return Money::fromScaledInteger((string) $fare, (int) $fare['decimals'], (string) $fare['currency']);
+        $decimals = (string) $fare['decimals'];
+
+        // (int) '' is 0, which would make the price 100 times too high.
+        if (! ctype_digit($decimals)) {
+            throw new InvalidArgumentException('The fare does not say how many decimals it has.');
+        }
+
+        return Money::fromScaledInteger((string) $fare, (int) $decimals, (string) $fare['currency']);
     }
 
     private function segment(SimpleXMLElement $leg): Segment

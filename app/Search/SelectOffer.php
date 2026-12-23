@@ -9,7 +9,6 @@ use App\Offers\Money;
 use App\Resilience\Deadline;
 use App\Suppliers\Contracts\SupplierException;
 use App\Suppliers\SupplierRegistry;
-use Carbon\CarbonImmutable;
 
 /**
  * Asks the supplier for the price again before an offer counts as selected.
@@ -44,15 +43,12 @@ final readonly class SelectOffer
             return new Selection(SelectionStatus::CheckFailed, $offer);
         }
 
-        $offer->fill([
-            'amount_minor' => $price->amountMinor,
-            'source' => OfferSource::Live,
-            'price_checked_at' => CarbonImmutable::now(),
-        ]);
-        $this->collector->updatePrice($offer);
+        $updated = $this->collector->updatePrice($offer, $price);
 
-        return $price->equals($expected)
-            ? new Selection(SelectionStatus::Confirmed, $offer)
-            : new Selection(SelectionStatus::PriceChanged, $offer, $expected);
+        return match (true) {
+            $updated === null => new Selection(SelectionStatus::Unavailable, $offer),
+            $price->equals($expected) => new Selection(SelectionStatus::Confirmed, $updated),
+            default => new Selection(SelectionStatus::PriceChanged, $updated, $expected),
+        };
     }
 }

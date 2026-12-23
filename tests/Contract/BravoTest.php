@@ -40,6 +40,13 @@ it('turns XML journeys into offers and skips the one without a fare', function (
     ));
 });
 
+it('skips a fare that does not say how many decimals it has', function (): void {
+    $broken = preg_replace('/ decimals="2"/', '', savedAnswer('bravo/search.xml'), 1);
+    Http::fake(['*' => Http::response($broken)]);
+
+    expect(searchBatches('bravo')[0])->toHaveCount(11);
+});
+
 it('accepts an answer without flights', function (): void {
     Http::fake(['*' => Http::response(savedAnswer('bravo/empty.xml'))]);
 

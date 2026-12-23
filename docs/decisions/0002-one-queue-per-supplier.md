@@ -10,4 +10,4 @@
 
 **Choice.** Option 2, with Laravel Horizon. The pools are built from `config/suppliers.php`, so a new supplier gets its own workers without a change in code.
 
-**Cost.** Each waiting call holds a PHP process with its memory. Charlie has 8 workers and needs about 30 seconds, so only about 16 different uncached searches per minute get an answer from it. Option 3 scales better for pure waiting, but is harder to read and to debug.
+**Cost.** Each waiting call holds a PHP process with its memory. Charlie has 8 workers and needs about 30 seconds, so it completes about 16 different uncached searches per minute. In a larger burst, searches that waited in the queue reach their deadline with only a part of Charlie's offers, or none. The breaker does not count that as a failure of the supplier. Option 3 scales better for pure waiting, but is harder to read and to debug.
