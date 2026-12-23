@@ -17,6 +17,8 @@ $pool = static fn (string $queue, int $workers): array => [
     'maxJobs' => 500,
     'memory' => 128,
     'tries' => 2,
+    // No extra pause: an idle worker already waits inside Redis, see block_for in config/queue.php.
+    'sleep' => 0,
     // Must stay below retry_after in config/queue.php.
     'timeout' => 60,
 ];

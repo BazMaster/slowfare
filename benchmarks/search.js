@@ -17,6 +17,8 @@ const VISITORS = 5
 const COLD_PER_VISITOR = 4
 const WARM_PER_VISITOR = 20
 
+const visitors = Array.from({ length: VISITORS }, (_, index) => index + 1)
+
 const firstOffers = new Trend('first_offers', true)
 const fullResult = new Trend('full_result', true)
 
@@ -24,7 +26,14 @@ export const options = {
     setupTimeout: '90s',
     scenarios: {
         // Warm first: the cache stays fresh for two minutes after setup.
-        warm: { executor: 'per-vu-iterations', exec: 'warm', vus: VISITORS, iterations: WARM_PER_VISITOR },
+        // One scenario per visitor, so that each repeats a search of their own.
+        ...Object.fromEntries(visitors.map((visitor) => [`warm_${visitor}`, {
+            executor: 'per-vu-iterations',
+            exec: 'warm',
+            vus: 1,
+            iterations: WARM_PER_VISITOR,
+            env: { VISITOR: String(visitor) },
+        }])),
         cold: {
             executor: 'per-vu-iterations',
             exec: 'cold',
@@ -79,18 +88,18 @@ function search(input, tags) {
 }
 
 export function setup() {
-    for (let visitor = 1; visitor <= VISITORS; visitor++) {
+    for (const visitor of visitors) {
         // Different days, or the visitors would join each other's search.
         http.post(`${API}/searches`, JSON.stringify(warmInput(visitor)), { headers: { 'Content-Type': 'application/json' } })
     }
 
-    for (let visitor = 1; visitor <= VISITORS; visitor++) search(warmInput(visitor), null)
+    for (const visitor of visitors) search(warmInput(visitor), null)
 }
 
 const warmInput = (visitor) => ({ origin: 'LIS', destination: 'BER', departure_date: inDays(20 + visitor), adults: 1 })
 
 export function warm() {
-    search(warmInput(((exec.vu.idInTest - 1) % VISITORS) + 1), { cache: 'warm' })
+    search(warmInput(Number(__ENV.VISITOR)), { cache: 'warm' })
 }
 
 export function cold() {
