@@ -6,12 +6,16 @@ namespace App\Suppliers;
 
 use App\Resilience\Deadline;
 use App\Suppliers\Contracts\SupplierException;
-use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\ConnectTimeoutException;
+use GuzzleHttp\Exception\NetworkTimeoutException;
+use GuzzleHttp\Exception\ResponseTimeoutException;
 use GuzzleHttp\RequestOptions;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Sleep;
+use Throwable;
 
 /**
  * One HTTP client with the same rules for every supplier: a timeout that respects
@@ -22,8 +26,6 @@ final readonly class SupplierHttp
     private const int ATTEMPTS = 3;
 
     private const int RETRY_DELAY_MS = 200;
-
-    private const int CURL_TIMEOUT = 28;
 
     public function __construct(
         private Factory $http,
@@ -65,9 +67,9 @@ final readonly class SupplierHttp
                 }
 
                 $lastError = SupplierException::unavailable($response->toException());
-            } catch (ConnectionException $e) {
+            } catch (ConnectionException|RequestException $e) {
                 // A supplier that is too slow once will be too slow again: do not spend the time twice.
-                if ($this->isTimeout($e)) {
+                if ($this->isTimeout($e->getPrevious())) {
                     throw SupplierException::timedOut($e);
                 }
 
@@ -82,11 +84,10 @@ final readonly class SupplierHttp
         throw $lastError;
     }
 
-    private function isTimeout(ConnectionException $e): bool
+    private function isTimeout(?Throwable $cause): bool
     {
-        $cause = $e->getPrevious();
-
-        return $cause instanceof ConnectException
-            && ($cause->getHandlerContext()['errno'] ?? null) === self::CURL_TIMEOUT;
+        return $cause instanceof ConnectTimeoutException
+            || $cause instanceof NetworkTimeoutException
+            || $cause instanceof ResponseTimeoutException;
     }
 }

@@ -29,7 +29,7 @@ final readonly class AlphaMapper
         return $this->readOffers($fares, fn (array $fare): Offer => new Offer(
             $fare['fareId'],
             Money::fromDecimal($fare['totalPrice'], $currency),
-            Itinerary::of(array_map($this->segment(...), $fare['segments'])),
+            Itinerary::of(array_values(array_map($this->segment(...), $fare['segments']))),
         ));
     }
 

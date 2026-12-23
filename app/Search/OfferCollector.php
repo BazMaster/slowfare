@@ -11,6 +11,7 @@ use App\Offers\Offer;
 use App\Search\Events\SearchUpdated;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -163,8 +164,8 @@ final readonly class OfferCollector
         SearchUpdated::dispatch($search->id, $search->version);
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<StoredOffer> */
-    private function offersOf(SupplierRun $run): \Illuminate\Database\Eloquent\Builder
+    /** @return Builder<StoredOffer> */
+    private function offersOf(SupplierRun $run): Builder
     {
         return StoredOffer::query()->where('search_id', $run->search_id)->where('supplier', $run->supplier);
     }

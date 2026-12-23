@@ -1,0 +1,11 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    # Tests are left out: Pest binds $this at run time, which PHPStan cannot see.
+    paths:
+        - app
+        - config
+        - database
+        - routes

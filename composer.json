@@ -34,10 +34,10 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require-dev": {
-        "larastan/larastan": "*",
-        "laravel/pint": "*",
-        "mockery/mockery": "*",
-        "pestphp/pest": "*",
-        "pestphp/pest-plugin-laravel": "*"
+        "larastan/larastan": "^3.16",
+        "laravel/pint": "^1.33",
+        "mockery/mockery": "^1.6",
+        "pestphp/pest": "^5.5",
+        "pestphp/pest-plugin-laravel": "^5.0"
     }
 }
