@@ -1,0 +1,43 @@
+# Tools for tests and code checks:
+#   docker compose -f compose.dev.yml run --rm php composer test
+# Separate from compose.yml, so tests never touch the running demo.
+name: slowfare-dev
+
+services:
+  php:
+    build:
+      context: .
+      target: dev
+    image: slowfare-dev:local
+    volumes:
+      - .:/srv/slowfare
+      - vendor:/srv/slowfare/vendor
+      - composer-cache:/tmp/composer-cache
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: slowfare_test
+      POSTGRES_USER: slowfare
+      POSTGRES_PASSWORD: slowfare
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "slowfare"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  vendor:
+  composer-cache:

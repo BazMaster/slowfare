@@ -1,0 +1,20 @@
+{
+	admin off
+	auto_https off
+	frankenphp
+}
+
+:8080 {
+	root /srv/slowfare/public
+
+	# WebSockets share the page's port, so visitors need only one address.
+	handle /app/* {
+		reverse_proxy {$REVERB_UPSTREAM:reverb:8080}
+	}
+
+	handle {
+		encode zstd br gzip
+		header /app-assets/* Cache-Control "public, max-age=31536000, immutable"
+		php_server
+	}
+}
