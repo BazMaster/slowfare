@@ -27,7 +27,7 @@ final readonly class CharlieMapper
         return $this->readOffers($results, fn (array $result): Offer => new Offer(
             $result['id'],
             $this->price($result['price']),
-            Itinerary::of(array_map($this->segment(...), $result['hops'])),
+            Itinerary::of(array_values(array_map($this->segment(...), $result['hops']))),
         ));
     }
 

@@ -9,6 +9,8 @@ services:
       context: .
       target: dev
     image: slowfare-dev:local
+    # The image checks a web server, which does not run here.
+    healthcheck: { disable: true }
     volumes:
       - .:/srv/slowfare
       - vendor:/srv/slowfare/vendor
@@ -26,17 +28,19 @@ services:
     tmpfs: /var/lib/postgresql/data
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "slowfare"]
-      interval: 2s
-      timeout: 3s
-      retries: 20
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
 
   redis:
     image: redis:8-alpine
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 2s
-      timeout: 3s
-      retries: 20
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
 
 volumes:
   vendor:
