@@ -1,0 +1,143 @@
+.offers-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--ink);
+}
+
+.offers-empty {
+    padding-block: 2rem;
+    color: var(--ink-quiet);
+}
+
+.offer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        'times price'
+        'journey source'
+        'select select';
+    gap: 0.5rem 1rem;
+    padding-block: 0.875rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.offer-times {
+    grid-area: times;
+}
+
+.offer-times p:first-child,
+.offer-price p:first-child {
+    font: 600 1.5rem/1.2 var(--signage);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.offer-times sup {
+    margin-left: 0.25rem;
+    font: 600 0.8125rem/1 var(--text);
+}
+
+.offer-journey {
+    grid-area: journey;
+}
+
+.offer-source {
+    grid-area: source;
+}
+
+.offer-price {
+    grid-area: price;
+}
+
+.offer-price,
+.offer-source {
+    text-align: right;
+}
+
+.cached-price {
+    font-size: 0.8125rem;
+}
+
+.cached-price::before {
+    content: '';
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.625rem;
+    margin-right: 0.375rem;
+    border: 1px solid currentColor;
+    background: var(--hatch);
+}
+
+.offer-select {
+    grid-area: select;
+}
+
+.offer-new {
+    animation: offer-arrives 2.5s ease-out;
+}
+
+@keyframes offer-arrives {
+    from {
+        background: color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+}
+
+@media (min-width: 48rem) {
+    .offer {
+        grid-template-columns: 12.5rem minmax(0, 1fr) minmax(0, 1fr) minmax(7rem, auto) 9.5rem;
+        grid-template-areas: 'times journey source price select';
+        align-items: center;
+    }
+
+    .offer-source {
+        text-align: left;
+    }
+}
+
+.dialog {
+    width: min(28rem, calc(100vw - 2rem));
+    padding: 1.5rem;
+    border: 0;
+    border-top: 4px solid var(--accent);
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.dialog::backdrop {
+    background: rgb(12 14 16 / 65%);
+}
+
+.dialog h2 {
+    font-size: 1.625rem;
+}
+
+.dialog-flight {
+    margin-top: 0.25rem;
+    color: var(--ink-quiet);
+}
+
+.dialog-price {
+    margin-block: 1rem 0.5rem;
+    font: 600 2rem/1.2 var(--signage);
+}
+
+.dialog-price s {
+    margin-right: 0.5rem;
+    color: var(--ink-quiet);
+    font-weight: 400;
+}
+
+.dialog-price + p,
+.dialog [aria-live] > p:only-child {
+    margin-top: 0.75rem;
+}
+
+.dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
