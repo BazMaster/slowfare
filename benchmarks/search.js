@@ -54,7 +54,9 @@ function search(input, tags) {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     })
 
-    if (!check(response, { 'search started': (r) => r.status === 201 })) fail(`HTTP ${response.status}: ${response.body}`)
+    // 200 means that we joined a running search. Only the preparation may do that.
+    const started = check(response, { 'search started': (r) => r.status === 201 || (!tags && r.status === 200) })
+    if (!started) fail(`HTTP ${response.status}`)
 
     for (;;) {
         const snapshot = response.json('data')
@@ -115,5 +117,10 @@ export function handleSummary(data) {
     ].join('\n')
     const checks = data.metrics.checks.values
 
-    return { stdout: `\n${table}\nChecks passed: ${checks.passes}, failed: ${checks.fails}\n`, '/results/latest.md': table }
+    const output = { stdout: `\n${table}\nChecks passed: ${checks.passes}, failed: ${checks.fails}\n` }
+
+    // Never keep numbers from a run in which something went wrong.
+    if (checks.fails === 0) output['/results/latest.md'] = table
+
+    return output
 }

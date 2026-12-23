@@ -11,7 +11,6 @@ use App\Offers\Offer;
 use App\Search\Events\SearchUpdated;
 use Carbon\CarbonImmutable;
 use Closure;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -44,32 +43,27 @@ final readonly class OfferCollector
      */
     public function add(Search $search, string $supplier, array $offers, OfferSource $source, CarbonImmutable $checkedAt): bool
     {
-        return $this->change($search, $supplier, function (SupplierRun $run) use ($offers, $source, $checkedAt): void {
-            $rows = $this->rows($run, $offers, $source, $checkedAt);
+        return $this->change($search, $supplier, fn (SupplierRun $run) => $this->saveOffers($run, $offers, $source, $checkedAt));
+    }
 
-            StoredOffer::query()->upsert(
-                $rows,
-                ['search_id', 'supplier', 'supplier_offer_id'],
-                ['amount_minor', 'currency', 'segments', 'source', 'price_checked_at'],
-            );
-
-            if ($rows !== []) {
-                $run->first_offer_at ??= CarbonImmutable::now();
-            }
-
-            if ($rows !== [] || $run->source === null) {
-                $run->source = $source;
-            }
+    /** Saves a fresh answer from the cache. It is complete, so the supplier is done in the same step. */
+    public function completeFromCache(Search $search, string $supplier, CachedOffers $cached): bool
+    {
+        return $this->change($search, $supplier, function (SupplierRun $run) use ($cached): void {
+            $this->saveOffers($run, $cached->offers, OfferSource::Cache, $cached->checkedAt);
+            $this->finish($run, RunStatus::Completed);
         });
     }
 
-    public function complete(Search $search, string $supplier, OfferSource $source): bool
+    /** The supplier has answered in full, so cached offers it did not repeat are gone. */
+    public function complete(Search $search, string $supplier): bool
     {
-        return $this->change($search, $supplier, function (SupplierRun $run) use ($source): void {
-            // The supplier has answered in full, so cached offers it did not repeat are gone.
-            if ($source === OfferSource::Live) {
-                $this->offersOf($run)->where('source', OfferSource::Cache)->delete();
-            }
+        return $this->change($search, $supplier, function (SupplierRun $run): void {
+            StoredOffer::query()
+                ->where('search_id', $run->search_id)
+                ->where('supplier', $run->supplier)
+                ->where('source', OfferSource::Cache)
+                ->delete();
 
             $this->finish($run, RunStatus::Completed);
         });
@@ -164,10 +158,24 @@ final readonly class OfferCollector
         SearchUpdated::dispatch($search->id, $search->version);
     }
 
-    /** @return Builder<StoredOffer> */
-    private function offersOf(SupplierRun $run): Builder
+    /** @param list<Offer> $offers */
+    private function saveOffers(SupplierRun $run, array $offers, OfferSource $source, CarbonImmutable $checkedAt): void
     {
-        return StoredOffer::query()->where('search_id', $run->search_id)->where('supplier', $run->supplier);
+        $rows = $this->rows($run, $offers, $source, $checkedAt);
+
+        StoredOffer::query()->upsert(
+            $rows,
+            ['search_id', 'supplier', 'supplier_offer_id'],
+            ['amount_minor', 'currency', 'segments', 'source', 'price_checked_at'],
+        );
+
+        if ($rows !== []) {
+            $run->first_offer_at ??= CarbonImmutable::now();
+        }
+
+        if ($rows !== [] || $run->source === null) {
+            $run->source = $source;
+        }
     }
 
     /**

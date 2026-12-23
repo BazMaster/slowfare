@@ -79,7 +79,7 @@ final class QuerySupplier implements ShouldQueue
         $breaker->recordSuccess($this->supplier);
         // The age counts from the first page: the whole list is only as fresh as its oldest price.
         $cache->put($this->supplier, $search->criteria(), $offers, $checkedAt);
-        $collector->complete($search, $this->supplier, OfferSource::Live);
+        $collector->complete($search, $this->supplier);
     }
 
     /** An unexpected error, for example a bug in a mapper: the search must still come to an end. */
