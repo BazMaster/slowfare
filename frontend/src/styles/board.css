@@ -168,6 +168,16 @@
     font-size: 0.8125rem;
 }
 
+/* On a narrow screen the supplier controls are far below, after all offers. */
+.board-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--board-ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
 .legend {
     display: flex;
     flex-wrap: wrap;
@@ -209,6 +219,10 @@
 
     .board-header h2 {
         margin: 0;
+    }
+
+    .board-link {
+        display: none;
     }
 
     .board-row {

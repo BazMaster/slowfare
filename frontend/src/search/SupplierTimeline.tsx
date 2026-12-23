@@ -43,6 +43,9 @@ export function SupplierTimeline({ snapshot, clockOffset, connected }: Props) {
                     <li><i className="swatch swatch-bad" /> failed</li>
                 </ul>
                 {running && <p>{connected ? 'Live connection' : 'No live connection, checking every 2 s'}</p>}
+                <a className="board-link" href="#controls">
+                    Break a supplier
+                </a>
             </footer>
         </section>
     )

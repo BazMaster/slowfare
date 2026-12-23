@@ -3,12 +3,12 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 1rem;
-    padding-bottom: 0.75rem;
+    padding: 0 0.5rem 0.75rem;
     border-bottom: 2px solid var(--ink);
 }
 
 .offers-empty {
-    padding-block: 2rem;
+    padding: 2rem 0.5rem;
     color: var(--ink-quiet);
 }
 
@@ -20,7 +20,7 @@
         'journey source'
         'select select';
     gap: 0.5rem 1rem;
-    padding-block: 0.875rem;
+    padding: 0.875rem 0.5rem;
     border-bottom: 1px solid var(--line);
 }
 
@@ -73,6 +73,7 @@
 
 .offer-select {
     grid-area: select;
+    padding-inline: 0.5rem;
 }
 
 .offer-new {
@@ -87,7 +88,8 @@
 
 @media (min-width: 48rem) {
     .offer {
-        grid-template-columns: 12.5rem minmax(0, 1fr) minmax(0, 1fr) minmax(7rem, auto) 9.5rem;
+        /* Fixed widths, so that the columns line up between rows. */
+        grid-template-columns: 12.5rem 6.25rem minmax(0, 1fr) 12.5rem 8.75rem;
         grid-template-areas: 'times journey source price select';
         align-items: center;
     }
