@@ -12,13 +12,14 @@ type Props = {
     offer: Offer
     supplierName: string
     now: number
+    freshSeconds: number
     isNew: boolean
     checking: boolean
     disabled: boolean
     onSelect: (offer: Offer) => void
 }
 
-export function OfferRow({ offer, supplierName, now, isNew, checking, disabled, onSelect }: Props) {
+export function OfferRow({ offer, supplierName, now, freshSeconds, isNew, checking, disabled, onSelect }: Props) {
     const { segments, stops, duration_minutes } = offer.itinerary
     const first = segments[0]
     const last = segments.at(-1)
@@ -27,6 +28,8 @@ export function OfferRow({ offer, supplierName, now, isNew, checking, disabled, 
     const marker = dayMarker(first.departs_at, last.arrives_at)
     const price = formatMoney(offer.price)
     const departure = localTime(first.departs_at)
+    // The server's "live" was true when the page loaded. The price grows old while the page stays open.
+    const cached = offer.price_state === 'cached' || now - Date.parse(offer.price_checked_at) >= freshSeconds * 1000
 
     return (
         <li className={isNew ? 'offer offer-new' : 'offer'}>
@@ -52,7 +55,7 @@ export function OfferRow({ offer, supplierName, now, isNew, checking, disabled, 
             </div>
             <div className="offer-price">
                 <p>{price}</p>
-                {offer.price_state === 'cached' && (
+                {cached && (
                     <p className="cached-price">{formatPriceAge(offer.price_checked_at, now)}</p>
                 )}
             </div>

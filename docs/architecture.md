@@ -38,6 +38,8 @@ Flight suppliers are slow, speak different formats and fail often. If a page wai
 
 All times are ISO 8601 with offset. Validation errors use Laravel's 422 format: `{message, errors}`.
 
+`POST` and `PUT` accept only `application/json`; anything else gets 415. Browsers let other websites send forms, but not JSON.
+
 | Request | Answer |
 |---|---|
 | `GET /api/airports` | `{data: [{code, city}]}` |
@@ -73,6 +75,7 @@ type Snapshot = {
     first_offer_at: string | null
     finished_at: string | null
   }[]
+  fresh_seconds: number            // a live price this old is shown as cached
   offers: Offer[]                  // sorted by price
 }
 

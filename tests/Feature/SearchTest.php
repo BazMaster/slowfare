@@ -37,6 +37,7 @@ it('collects offers of all suppliers, cheapest first', function (): void {
         ->assertJsonPath('data.status', 'completed')
         ->assertJsonPath('data.offers.*.price.amount_minor', [10000, 20000, 30000])
         ->assertJsonPath('data.offers.0.price_state', 'live')
+        ->assertJsonPath('data.fresh_seconds', 120)
         ->assertJsonPath('data.offers.0.itinerary.duration_minutes', 200)
         ->assertJsonPath('data.suppliers.*.status', ['completed', 'completed'])
         ->assertJsonPath('data.suppliers.*.offers_count', [1, 2]);

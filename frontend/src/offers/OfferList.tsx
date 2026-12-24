@@ -12,7 +12,7 @@ type Props = { snapshot: Snapshot; clockOffset: number; onPriceChecked: () => vo
 export function OfferList({ snapshot, clockOffset, onPriceChecked }: Props) {
     const { checkingId, result, check, close } = usePriceCheck(onPriceChecked)
     const now = useNow(PRICE_AGE_REFRESH_MS) + clockOffset
-    const { offers, suppliers, criteria, status } = snapshot
+    const { offers, suppliers, criteria, status, fresh_seconds } = snapshot
 
     // Offers that were here when the page opened are not news.
     const [knownIds] = useState(() => new Set(offers.map((offer) => offer.id)))
@@ -41,6 +41,7 @@ export function OfferList({ snapshot, clockOffset, onPriceChecked }: Props) {
                         offer={offer}
                         supplierName={supplierNames.get(offer.supplier) ?? offer.supplier}
                         now={now}
+                        freshSeconds={fresh_seconds}
                         isNew={!knownIds.has(offer.id)}
                         checking={checkingId === offer.id}
                         disabled={checkingId !== null}

@@ -55,6 +55,7 @@ export function makeSnapshot(part: Partial<Snapshot> = {}): Snapshot {
         completed_at: null,
         criteria: { origin: 'LIS', destination: 'BER', departure_date: '2027-03-14', adults: 1, skip_cache: false },
         suppliers: [makeRun()],
+        fresh_seconds: 120,
         offers: [],
         ...part,
     }
