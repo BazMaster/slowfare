@@ -71,7 +71,7 @@ function toResult(offer: Offer) {
         id: offer.id,
         price: formatPrice(offer.priceCents),
         hops: offer.flight.segments.map((segment) => ({
-            code: `KT${segment.number}`,
+            code: `${segment.carrier}${segment.number}`,
             airports: [segment.from, segment.to],
             dep: segment.departure / 1000,
             depOffset: segment.departureOffset,
