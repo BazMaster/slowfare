@@ -1,10 +1,9 @@
 # Roadmap
 
-## 0.2
+## 0.3
 
 - Return trips.
-- Group the same flight from several suppliers and show the cheapest price.
-- Filters and sorting: stops, departure time.
+- Baggage and fare rules in the offer format, so that different conditions are visible.
 - Metrics per supplier: response time, error rate, cache hits.
 
 ## 1.0

@@ -16,13 +16,14 @@ docker compose up -d --build --wait
 
 The first build takes 5 to 10 minutes. Then open <http://localhost:8110>. If the port is taken, put `SLOWFARE_PORT=8111` into a file named `.env`. Stop and delete everything with `docker compose down -v`.
 
-Try this: search, reload the page in the middle, search again to see cached prices, then press "Break supplier" and search with "Skip cache". Three such searches in a row, for different dates, open the circuit breaker.
+Try this: search, reload the page in the middle, compare the offers of one flight, search again to see cached prices, then press "Break supplier" and search with "Skip cache". Three such searches in a row, for different dates, open the circuit breaker.
 
 ## What is inside
 
 - **Partial results.** Each supplier has its own queue and workers. Every batch of offers is saved and shown at once.
 - **Nothing gets lost.** WebSocket messages only say "there is something new". The page loads a full snapshot, so a reload or a lost connection does no harm.
 - **Honest cache.** Cached prices are marked with their age, and older ones are refreshed. The price is checked again before an offer is selected.
+- **One card for one flight.** The same flight from several suppliers is shown once, with the lowest price and every offer. Filter by stops and sort by price, duration or departure.
 - **Failures stay local.** Timeouts, retries, a common deadline and a circuit breaker for each supplier.
 - **One format.** JSON, XML and unreliable pages become one `Offer`. Money is an integer with a currency.
 
@@ -47,7 +48,7 @@ Run it with `docker compose run --rm benchmark`. These numbers come from one Win
 
 - The suppliers are a simulator. No real flights, booking or payment.
 - One-way trips and one currency (EUR) only.
-- The same flight from two suppliers is shown twice.
+- The suppliers send no baggage or fare rules, so offers for one flight may differ in ways the page cannot show.
 - Charlie has 8 workers and needs 30 seconds, so with more than 8 different uncached searches at once, some get only a part of its offers.
 - For local use only: no login, no rate limits. See [SECURITY.md](SECURITY.md).
 
