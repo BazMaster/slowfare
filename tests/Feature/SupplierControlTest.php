@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 it('lists suppliers with mode and circuit', function (): void {
     Http::fake(['*/control/suppliers' => Http::response(['alpha' => ['mode' => 'down'], 'bravo' => ['mode' => 'normal']])]);
     $breaker = app(CircuitBreaker::class);
-    collect(range(1, 3))->each(fn () => $breaker->recordFailure('alpha'));
+    breakCircuit($breaker, 'alpha');
 
     $this->getJson('/api/suppliers')->assertOk()
         ->assertJsonPath('data.*.key', ['alpha', 'bravo', 'charlie'])

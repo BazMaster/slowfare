@@ -107,13 +107,13 @@ it('gives the trial call back when it ended without a verdict', function (Throwa
     $supplier = new FakeSupplier('one', ['a' => 100]);
     useSuppliers($supplier);
     $breaker = app(CircuitBreaker::class);
-    collect(range(1, 3))->each(fn () => $breaker->recordFailure('one'));
+    breakCircuit($breaker, 'one');
     $this->travel(45)->seconds();
 
     $supplier->beforeBatch = fn () => throw $error;
     rescue(fn () => runSupplier(startSearch(), 'one'), report: false);
 
-    expect($breaker->allows('one'))->toBeTrue();
+    expect($breaker->permit('one'))->not->toBeNull();
 })->with([[fn () => SupplierException::outOfTime()], [fn () => new LogicException('Bug')]]);
 
 it('leaves no search behind when the suppliers cannot be asked', function (): void {
