@@ -26,6 +26,7 @@ final class OfferResource extends JsonResource
         return [
             'id' => $offer->id,
             'supplier' => $offer->supplier,
+            'flight_key' => $itinerary->flightKey(),
             'price' => self::money($offer->price()),
             'price_state' => $this->isLive($offer) ? 'live' : 'cached',
             'price_checked_at' => $offer->price_checked_at->toIso8601String(),

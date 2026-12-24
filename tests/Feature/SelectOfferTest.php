@@ -77,3 +77,59 @@ it('needs the price the visitor saw', function (): void {
 
     $this->postJson("/api/offers/$id/select")->assertUnprocessable();
 });
+
+describe('one flight from two suppliers', function (): void {
+    beforeEach(function (): void {
+        $this->cheap = new FakeSupplier('cheap', ['a' => 10000]);
+        $this->other = new FakeSupplier('other', ['b' => 12000]);
+        useSuppliers($this->cheap, $this->other);
+        $this->search = $this->postJson('/api/searches', searchInput(['adults' => 1]))->json('data');
+        $this->offers = fn (): array => $this->getJson("/api/searches/{$this->search['id']}")->json('data.offers');
+    });
+
+    it('gives both offers the same flight key and keeps their own prices', function (): void {
+        $offers = ($this->offers)();
+
+        expect(array_column($offers, 'supplier'))->toBe(['cheap', 'other'])
+            ->and($offers[0]['flight_key'])->toBe('VL100_LIS_2027-03-14T08:15:00Z_BER_2027-03-14T11:35:00Z')
+            ->and($offers[1]['flight_key'])->toBe($offers[0]['flight_key']);
+    });
+
+    it('removes a sold out offer for everybody and keeps the one of the other supplier', function (): void {
+        [$cheap, $other] = ($this->offers)();
+        $version = Search::query()->findOrFail($this->search['id'])->version;
+
+        $this->postJson("/api/offers/{$cheap['id']}/select", ['expected_amount_minor' => 10000])
+            ->assertJsonPath('data.status', 'unavailable')
+            ->assertJsonPath('data.offer.id', $cheap['id']);
+
+        expect(($this->offers)())->toEqual([$other])
+            ->and(Search::query()->findOrFail($this->search['id'])->version)->toBe($version + 1);
+
+        $this->other->currentPrice = new Money(12000, 'EUR');
+        $this->postJson("/api/offers/{$other['id']}/select", ['expected_amount_minor' => 12000])
+            ->assertJsonPath('data.status', 'confirmed');
+    });
+
+    it('asks only the supplier of the chosen offer and changes only its price', function (): void {
+        [$cheap, $other] = ($this->offers)();
+        $this->cheap->currentPrice = new Money(13000, 'EUR');
+        $this->other->duringPriceCheck = fn () => throw new LogicException('Nobody asked for this offer.');
+
+        $this->postJson("/api/offers/{$cheap['id']}/select", ['expected_amount_minor' => 10000])
+            ->assertJsonPath('data.status', 'price_changed');
+
+        expect(array_column(array_column(($this->offers)(), 'price'), 'amount_minor'))->toBe([12000, 13000])
+            ->and(($this->offers)()[0]['id'])->toBe($other['id']);
+    });
+
+    it('keeps an offer when its supplier only failed to answer', function (): void {
+        [$cheap] = ($this->offers)();
+        $this->cheap->currentPrice = SupplierException::timedOut();
+
+        $this->postJson("/api/offers/{$cheap['id']}/select", ['expected_amount_minor' => 10000])
+            ->assertJsonPath('data.status', 'check_failed');
+
+        expect(($this->offers)())->toHaveCount(2);
+    });
+});

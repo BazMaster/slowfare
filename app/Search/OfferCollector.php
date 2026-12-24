@@ -121,6 +121,21 @@ final readonly class OfferCollector
         });
     }
 
+    /**
+     * Removes an offer that turned out to be sold out, also after the search is completed.
+     * Offers of other suppliers for the same flight stay.
+     */
+    public function remove(StoredOffer $offer): void
+    {
+        DB::transaction(function () use ($offer): void {
+            $search = Search::query()->lockForUpdate()->findOrFail($offer->search_id);
+
+            if (StoredOffer::query()->whereKey($offer->id)->delete() > 0) {
+                $this->publish($search);
+            }
+        });
+    }
+
     /** @param Closure(SupplierRun): mixed $change */
     private function change(Search $search, string $supplier, Closure $change): bool
     {

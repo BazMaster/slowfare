@@ -52,6 +52,23 @@ final readonly class Itinerary
         return count($this->segments) - 1;
     }
 
+    /**
+     * The same for two offers only if every flight has the same number, airports and times.
+     * Times are compared as moments in UTC, so it does not matter in which offset a supplier writes them.
+     */
+    public function flightKey(): string
+    {
+        $moment = static fn (CarbonImmutable $time): string => $time->utc()->format('Y-m-d\TH:i:s\Z');
+
+        return implode('+', array_map(static fn (Segment $segment): string => implode('_', [
+            $segment->flightNumber,
+            $segment->origin,
+            $moment($segment->departsAt),
+            $segment->destination,
+            $moment($segment->arrivesAt),
+        ]), $this->segments));
+    }
+
     /** @return list<SegmentData> */
     public function toArray(): array
     {
