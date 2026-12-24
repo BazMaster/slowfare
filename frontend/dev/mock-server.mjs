@@ -70,7 +70,7 @@ function startSearch(criteria) {
     const now = Date.now()
     const search = {
         id: randomUUID(), version: 1, status: 'running', started_at: iso(now), deadline_at: iso(now + DEADLINE_MS),
-        completed_at: null, criteria, offers: [], timers: [],
+        completed_at: null, criteria, fresh_seconds: 120, offers: [], timers: [],
         suppliers: suppliers.map(({ key, name }) => ({
             key, name, status: 'running', source: null, offers_count: 0, error: null,
             started_at: iso(now), first_offer_at: null, finished_at: null,

@@ -13,6 +13,7 @@ use App\Search\OfferCollector;
 use App\Search\OfferSource;
 use App\Search\StartSearch;
 use App\Suppliers\Contracts\SupplierException;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -36,6 +37,7 @@ it('collects offers of all suppliers, cheapest first', function (): void {
         ->assertJsonPath('data.status', 'completed')
         ->assertJsonPath('data.offers.*.price.amount_minor', [10000, 20000, 30000])
         ->assertJsonPath('data.offers.0.price_state', 'live')
+        ->assertJsonPath('data.fresh_seconds', 120)
         ->assertJsonPath('data.offers.0.itinerary.duration_minutes', 200)
         ->assertJsonPath('data.suppliers.*.status', ['completed', 'completed'])
         ->assertJsonPath('data.suppliers.*.offers_count', [1, 2]);
@@ -61,11 +63,24 @@ it('gives every supplier its own queue and plans the end of the search', functio
     Queue::fake();
     useSuppliers(new FakeSupplier('one'), new FakeSupplier('two'));
 
-    $search = startSearch();
+    startSearch();
 
     Queue::assertPushedOn('supplier-one', QuerySupplier::class);
     Queue::assertPushedOn('supplier-two', QuerySupplier::class);
-    Queue::assertPushed(CloseSearch::class, fn (CloseSearch $job): bool => $job->delay == $search->deadline_at);
+    Queue::assertPushed(CloseSearch::class);
+});
+
+it('does not close the search too early, although the queue counts in whole seconds', function (): void {
+    Queue::fake();
+    useSuppliers(new FakeSupplier('silent'));
+    $this->travelTo('2027-03-01 10:00:00.900');
+    $search = startSearch();
+    $job = Queue::pushed(CloseSearch::class)->sole();
+
+    $this->travelTo(CarbonImmutable::createFromTimestamp($job->delay->getTimestamp()));
+    app()->call([$job, 'handle']);
+
+    expect($search->refresh()->isRunning())->toBeFalse();
 });
 
 it('keeps working when one supplier fails', function (): void {
@@ -107,13 +122,13 @@ it('gives the trial call back when it ended without a verdict', function (Throwa
     $supplier = new FakeSupplier('one', ['a' => 100]);
     useSuppliers($supplier);
     $breaker = app(CircuitBreaker::class);
-    collect(range(1, 3))->each(fn () => $breaker->recordFailure('one'));
+    breakCircuit($breaker, 'one');
     $this->travel(45)->seconds();
 
     $supplier->beforeBatch = fn () => throw $error;
     rescue(fn () => runSupplier(startSearch(), 'one'), report: false);
 
-    expect($breaker->allows('one'))->toBeTrue();
+    expect($breaker->permit('one'))->not->toBeNull();
 })->with([[fn () => SupplierException::outOfTime()], [fn () => new LogicException('Bug')]]);
 
 it('leaves no search behind when the suppliers cannot be asked', function (): void {

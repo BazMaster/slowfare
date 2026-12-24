@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Offers\Offer;
 use App\Offers\SearchCriteria;
+use App\Resilience\CircuitBreaker;
 use App\Resilience\Deadline;
 use App\Suppliers\Contracts\SupplierException;
 use App\Suppliers\SupplierRegistry;
@@ -62,6 +63,14 @@ function useSuppliers(FakeSupplier ...$suppliers): void
 
     config(['suppliers' => $config]);
     app()->forgetInstance(SupplierRegistry::class);
+}
+
+/** Three failures in a row: no more calls to this supplier. */
+function breakCircuit(CircuitBreaker $breaker, string $supplier): void
+{
+    for ($i = 0; $i < 3; $i++) {
+        $breaker->recordFailure($breaker->permit($supplier) ?? throw new RuntimeException('The circuit is already open.'));
+    }
 }
 
 /**

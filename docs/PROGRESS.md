@@ -1,6 +1,15 @@
 # Progress
 
-## Done and verified (2026-12-23)
+## v0.1.1: done and verified (2026-12-24)
+
+- All five points of issue #6 are fixed. Each fix has a test that fails without it: every fix was undone once to prove that.
+- Backend: 134 tests, PHPStan level 8 and Pint pass. Frontend: 37 tests and types. Simulator: 27 tests and types.
+- Playwright scenario passes against the running project with full delays.
+- Running project: prices get their age label on an open page; forms get 415; the queue closed six silent searches 0.8 to 5.8 seconds after their deadline, never before.
+- Independent review: nothing serious, four minor findings about texts, all fixed.
+- The benchmark was not repeated: its numbers in the README are from v0.1.0.
+
+## v0.1.0: done and verified (2026-12-23)
 
 - Simulator: 27 tests, both sides of the contract use the same saved responses.
 - Backend: 113 tests, PHPStan level 8 and Pint pass. 13 deliberate breaks of the code were all caught by tests.
@@ -17,9 +26,10 @@
 
 ## Next step
 
-- Release v0.1.0 (see the releases page), then wait for the owner's review. Later work is in [ROADMAP.md](ROADMAP.md).
+- Nothing is in progress. Issues #2 to #5 are left for contributors. Later work is in [ROADMAP.md](ROADMAP.md).
 
 ## Good to know
 
 - Run PHP checks with the `check` service: on a mounted Windows folder they take minutes.
+- Do not change source files while an image is being built: the image takes whatever is there at that moment.
 - The computer restarted twice during parallel image builds. Build images one at a time.

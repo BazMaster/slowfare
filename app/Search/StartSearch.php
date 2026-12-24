@@ -104,7 +104,8 @@ final readonly class StartSearch
 
     private function askSuppliers(Search $search, SearchCriteria $criteria): void
     {
-        CloseSearch::dispatch($search->id)->delay($search->deadline_at);
+        // The queue drops the milliseconds of this time. Without the extra second the job could come too early.
+        CloseSearch::dispatch($search->id)->delay($search->deadline_at->addSecond());
 
         foreach ($this->suppliers->keys() as $supplier) {
             if (! $this->answeredFromCache($search, $supplier, $criteria)) {

@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Models\Search;
 use App\Models\SupplierRun;
+use App\Search\FreshnessPolicy;
 use App\Suppliers\SupplierRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -50,6 +51,7 @@ final class SearchSnapshot extends JsonResource
                 'first_offer_at' => self::time($run->first_offer_at),
                 'finished_at' => self::time($run->finished_at),
             ])->all(),
+            'fresh_seconds' => app(FreshnessPolicy::class)->freshSeconds,
             'offers' => OfferResource::collection($search->offers),
         ];
     }

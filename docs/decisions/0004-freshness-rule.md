@@ -10,7 +10,7 @@
 | 2 to 15 minutes | shown at once, supplier called, prices replaced |
 | older | not shown |
 
-A cached price is always marked with its age. Only complete answers are cached, so a half-loaded supplier cannot look complete later. Before an offer is selected, the supplier is asked for the price again, whatever the cache says.
+A cached price is always marked with its age. A live price is marked too when it is about 2 minutes old, also on a page that stays open. Only complete answers are cached, so a half-loaded supplier cannot look complete later. Before an offer is selected, the supplier is asked for the price again, whatever the cache says.
 
 `Cache::flexible()` in Laravel does something similar, but it refreshes after the response inside the web process. Here a refresh can take 30 seconds and belongs in a queue.
 

@@ -55,7 +55,9 @@ final class QuerySupplier implements ShouldQueue
             return;
         }
 
-        if (! $breaker->allows($this->supplier)) {
+        $permit = $breaker->permit($this->supplier);
+
+        if ($permit === null) {
             $collector->fail($search, $this->supplier, RunStatus::Skipped, 'Not asked: too many errors in a row.');
 
             return;
@@ -71,17 +73,17 @@ final class QuerySupplier implements ShouldQueue
                 $askedAt = CarbonImmutable::now(); // The next batch is requested now.
             }
         } catch (SupplierException $e) {
-            $e->supplierAtFault ? $breaker->recordFailure($this->supplier) : $breaker->recordNothing($this->supplier);
+            $e->supplierAtFault ? $breaker->recordFailure($permit) : $breaker->recordNothing($permit);
             $collector->fail($search, $this->supplier, $e->timedOut ? RunStatus::TimedOut : RunStatus::Failed, $e->getMessage());
 
             return;
         } catch (Throwable $e) {
-            $breaker->recordNothing($this->supplier);
+            $breaker->recordNothing($permit);
 
             throw $e; // Our own mistake: the queue records it and calls failed().
         }
 
-        $breaker->recordSuccess($this->supplier);
+        $breaker->recordSuccess($permit);
         // The age counts from the first page: the whole list is only as fresh as its oldest price.
         $cache->put($this->supplier, $search->criteria(), $offers, $firstAskedAt);
         $collector->complete($search, $this->supplier);

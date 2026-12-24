@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 
 final readonly class FreshnessPolicy
 {
-    public function __construct(private int $freshSeconds, public int $staleSeconds) {}
+    public function __construct(public int $freshSeconds, public int $staleSeconds) {}
 
     public function of(CarbonImmutable $checkedAt): Freshness
     {

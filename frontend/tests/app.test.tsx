@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Offer, Selection, Snapshot, Supplier } from '../src/api/types'
@@ -23,6 +23,7 @@ const offer = makeOffer()
 const completed = makeSnapshot({
     status: 'completed',
     completed_at: at(3),
+    server_time: at(3),
     offers: [offer],
     suppliers: [makeRun({ status: 'completed', source: 'live', offers_count: 1, first_offer_at: at(2), finished_at: at(3) })],
 })
@@ -86,6 +87,24 @@ describe('search', () => {
     it('restores a search from the URL', async () => {
         openSearch()
         expect(await screen.findByText('€259.80')).toBeTruthy()
+    })
+
+    it('shows the age of live prices on a page that stays open', async () => {
+        vi.useFakeTimers({ now: Date.parse(at(3)) })
+        try {
+            openSearch()
+            await act(() => vi.advanceTimersByTimeAsync(0))
+            expect(screen.getByText('€259.80')).toBeTruthy()
+
+            // The price was checked at 2 s and stays fresh for 120 s.
+            await act(() => vi.advanceTimersByTimeAsync(105_000))
+            expect(screen.queryByText(/Cached price/)).toBeNull()
+
+            await act(() => vi.advanceTimersByTimeAsync(15_000))
+            expect(screen.getByText('Cached price, 2 min old')).toBeTruthy()
+        } finally {
+            vi.useRealTimers()
+        }
     })
 
     it('explains a search that no longer exists', async () => {

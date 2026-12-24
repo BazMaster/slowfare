@@ -60,6 +60,8 @@ export type Snapshot = {
     completed_at: string | null
     criteria: SearchCriteria
     suppliers: SupplierRun[]
+    /** A live price this old counts as cached. */
+    fresh_seconds: number
     offers: Offer[]
 }
 

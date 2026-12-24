@@ -11,4 +11,6 @@
 
 A call that our own search deadline cuts short is not counted: it says nothing about the supplier. The breaker counts failed searches, not HTTP attempts. `SupplierHttp` first retries errors itself, but never a timeout: a supplier that was too slow once would only waste the time twice.
 
+A slow call can end long after it began. So every permission to call carries a token, and the token changes when the breaker opens and when a trial begins. A result with an old token is ignored: only the trial call decides about the trial.
+
 **Cost.** We maintain it ourselves. The limit is a count, not an error rate, so a supplier that fails every second time never opens the breaker.

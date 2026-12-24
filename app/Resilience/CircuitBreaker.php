@@ -8,13 +8,15 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Support\Str;
 
 /**
  * Stops calling a service after several failures in a row, then lets one trial call through.
  *
  * State lives in the shared cache because every queue worker is a separate process.
+ * The token in it changes when the circuit opens and when a trial call begins.
  *
- * @phpstan-type Circuit array{failures: int, open_until: int|null, trial_until: int|null}
+ * @phpstan-type Circuit array{failures: int, open_until: int|null, trial_until: int|null, token: string|null}
  */
 final readonly class CircuitBreaker
 {
@@ -30,54 +32,61 @@ final readonly class CircuitBreaker
     ) {}
 
     /**
-     * Asks for permission to call. In the half-open state only one caller gets it.
+     * Asks for permission to call. Null means no. After a pause only one caller gets it: the trial call.
      */
-    public function allows(string $service): bool
+    public function permit(string $service): ?CallPermit
     {
-        return $this->locked($service, function (array $circuit) use ($service): bool {
+        return $this->locked($service, function (array $circuit) use ($service): ?CallPermit {
             if ($circuit['open_until'] === null) {
-                return true;
+                return new CallPermit($service, $circuit['token']);
             }
 
             $now = CarbonImmutable::now()->getTimestamp();
 
             if ($now < $circuit['open_until'] || $now < ($circuit['trial_until'] ?? 0)) {
-                return false;
+                return null;
             }
 
-            $this->save($service, [...$circuit, 'trial_until' => $now + $this->trialSeconds]);
+            $token = Str::random();
+            $this->save($service, [...$circuit, 'trial_until' => $now + $this->trialSeconds, 'token' => $token]);
 
-            return true;
+            return new CallPermit($service, $token);
         });
     }
 
-    public function recordSuccess(string $service): void
+    public function recordSuccess(CallPermit $permit): void
     {
-        $this->locked($service, fn (): bool => $this->cache->forget($this->key($service)));
+        // The token stays, so results from before the pause are still ignored.
+        $this->update($permit, fn (array $circuit): array => [
+            'failures' => 0,
+            'open_until' => null,
+            'trial_until' => null,
+            'token' => $circuit['token'],
+        ]);
     }
 
-    public function recordFailure(string $service): void
+    public function recordFailure(CallPermit $permit): void
     {
-        $this->locked($service, function (array $circuit) use ($service): void {
+        $this->update($permit, function (array $circuit): array {
             $failures = $circuit['failures'] + 1;
-            $pauseEnds = CarbonImmutable::now()->getTimestamp() + $this->pauseSeconds;
 
-            $this->save($service, [
+            if ($failures < $this->failureThreshold) {
+                return [...$circuit, 'failures' => $failures];
+            }
+
+            return [
                 'failures' => $failures,
-                'open_until' => $failures >= $this->failureThreshold ? $pauseEnds : null,
+                'open_until' => CarbonImmutable::now()->getTimestamp() + $this->pauseSeconds,
                 'trial_until' => null,
-            ]);
+                'token' => Str::random(),
+            ];
         });
     }
 
     /** The call ended without telling us anything about the service. A trial call may start again. */
-    public function recordNothing(string $service): void
+    public function recordNothing(CallPermit $permit): void
     {
-        $this->locked($service, function (array $circuit) use ($service): void {
-            if ($circuit['trial_until'] !== null) {
-                $this->save($service, [...$circuit, 'trial_until' => null]);
-            }
-        });
+        $this->update($permit, fn (array $circuit): array => [...$circuit, 'trial_until' => null]);
     }
 
     public function state(string $service): CircuitState
@@ -100,6 +109,21 @@ final readonly class CircuitBreaker
     }
 
     /**
+     * Changes the circuit, but only if the token is still the same. Otherwise the circuit has opened
+     * or another trial has begun since the call started, and its result is out of date.
+     *
+     * @param  Closure(Circuit): Circuit  $change
+     */
+    private function update(CallPermit $permit, Closure $change): void
+    {
+        $this->locked($permit->service, function (array $circuit) use ($permit, $change): void {
+            if ($circuit['token'] === $permit->token) {
+                $this->save($permit->service, $change($circuit));
+            }
+        });
+    }
+
+    /**
      * @template T
      *
      * @param  Closure(Circuit): T  $callback
@@ -117,7 +141,7 @@ final readonly class CircuitBreaker
         /** @var Circuit|null $circuit */
         $circuit = $this->cache->get($this->key($service));
 
-        return $circuit ?? ['failures' => 0, 'open_until' => null, 'trial_until' => null];
+        return $circuit ?? ['failures' => 0, 'open_until' => null, 'trial_until' => null, 'token' => null];
     }
 
     /** @param Circuit $circuit */
@@ -128,6 +152,7 @@ final readonly class CircuitBreaker
 
     private function key(string $service): string
     {
-        return "circuit:$service";
+        // Not "circuit:", where v0.1.0 may have left entries without a token.
+        return "circuit-breaker:$service";
     }
 }
