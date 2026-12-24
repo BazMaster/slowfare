@@ -25,7 +25,8 @@ export function describeSearch(snapshot: Snapshot): Headline {
     if (snapshot.status === 'running') {
         if (offers === 0) {
             const title = 'Searching'
-            return { title, detail: `Asking ${plural(suppliers, 'supplier')}. No offers yet.`, announcement: title }
+            const asked = snapshot.suppliers.filter((s) => s.status !== 'skipped').length
+            return { title, detail: `Asking ${plural(asked, 'supplier')}. No offers yet.`, announcement: title }
         }
         return {
             title: `${plural(offers, 'offer')} so far`,

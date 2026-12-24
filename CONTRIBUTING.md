@@ -6,6 +6,8 @@ You need Docker and, for the frontend and browser tests, Node.js 24.
 
 ## Run the checks
 
+The PHP commands need a few minutes the first time.
+
 ```sh
 # PHP: code style, static analysis, tests
 docker compose -f compose.dev.yml run --rm check
@@ -23,7 +25,7 @@ cd frontend && npm ci && npm run typecheck && npm test
 cd e2e && npm ci && npx playwright install chromium && npm test
 ```
 
-If `vendor` is empty, run `docker compose -f compose.dev.yml run --rm --no-deps php composer install` once.
+`composer fix` needs the installed packages. If you have not run `check` before, run `docker compose -f compose.dev.yml run --rm --no-deps php composer install` first.
 
 ## Work on the page
 

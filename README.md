@@ -1,6 +1,6 @@
 # SlowFare
 
-**Fast flight search on top of slow, inconsistent supplier APIs.** Three suppliers need 2, 8 and 30 seconds. Visitors see the first offers in 2 to 3 seconds.
+**Fast flight search on top of slow, inconsistent supplier APIs.** Three suppliers need 2, 8 and 30 seconds. Visitors see the first offers in about 3 seconds instead of 30.
 
 ![A search fills up while three suppliers answer, then a price check, a cached search and a broken supplier](docs/demo.gif)
 
@@ -14,15 +14,15 @@ cd slowfare
 docker compose up -d --build --wait
 ```
 
-Open <http://localhost:8110>. Is the port taken? Set `SLOWFARE_PORT`. Stop and delete everything with `docker compose down -v`.
+The first build takes 5 to 10 minutes. Then open <http://localhost:8110>. If the port is taken, put `SLOWFARE_PORT=8111` into a file named `.env`. Stop and delete everything with `docker compose down -v`.
 
-Try this: search, reload the page in the middle, search again to see cached prices, then press "Break supplier" and search with "Skip cache".
+Try this: search, reload the page in the middle, search again to see cached prices, then press "Break supplier" and search with "Skip cache". Three such searches in a row, for different dates, open the circuit breaker.
 
 ## What is inside
 
 - **Partial results.** Each supplier has its own queue and workers. Every batch of offers is saved and shown at once.
 - **Nothing gets lost.** WebSocket messages only say "there is something new". The page loads a full snapshot, so a reload or a lost connection does no harm.
-- **Honest cache.** Cached prices are marked with their age and refreshed. The price is checked again before an offer is selected.
+- **Honest cache.** Cached prices are marked with their age, and older ones are refreshed. The price is checked again before an offer is selected.
 - **Failures stay local.** Timeouts, retries, a common deadline and a circuit breaker for each supplier.
 - **One format.** JSON, XML and unreliable pages become one `Offer`. Money is an integer with a currency.
 
