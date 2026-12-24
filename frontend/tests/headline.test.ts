@@ -28,3 +28,8 @@ it('does not announce every new offer', () => {
         describeSearch(makeSnapshot({ offers: Array.from({ length: count }, () => makeOffer()) })).announcement
     expect(announce(5)).toBe(announce(9))
 })
+
+it('does not count a supplier that is not asked', () => {
+    const skipped = makeRun({ key: 'two', status: 'skipped', finished_at: at(0) })
+    expect(describeSearch(makeSnapshot({ suppliers: [makeRun(), skipped] })).detail).toContain('Asking 1 supplier.')
+})
