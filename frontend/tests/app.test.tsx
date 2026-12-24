@@ -70,7 +70,7 @@ describe('search', () => {
         render(<App />)
 
         await userEvent.click(screen.getByRole('button', { name: 'Search' }))
-        expect(await screen.findByRole('heading', { name: '1 offer' })).toBeTruthy()
+        expect(await screen.findByRole('heading', { name: '1 flight, 1 offer' })).toBeTruthy()
         expect(window.location.search).toBe('?search=search-2')
 
         window.history.back()

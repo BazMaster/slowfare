@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import type { SearchCriteria } from '../api/types'
+import type { ListView } from '../offers/listView'
 import { OfferList } from '../offers/OfferList'
 import { formatDate, plural } from '../shared/format'
 import { describeSearch } from './headline'
@@ -10,13 +11,16 @@ import type { CreatedSearch } from './useSearchLocation'
 type Props = {
     searchId: string
     created: CreatedSearch | null
+    view: ListView
+    onViewChange: (view: ListView) => void
     onLoaded: (criteria: SearchCriteria) => void
     onSupplierFinished: () => void
     /** Supplier controls, shown beside the offers. */
     children: ReactNode
 }
 
-export function SearchResults({ searchId, created, onLoaded, onSupplierFinished, children }: Props) {
+export function SearchResults(props: Props) {
+    const { searchId, created, view, onViewChange, onLoaded, onSupplierFinished, children } = props
     const search = useLiveSearch(searchId, created?.snapshot ?? null)
     const { snapshot, problem, clockOffset, refresh } = search
 
@@ -83,7 +87,13 @@ export function SearchResults({ searchId, created, onLoaded, onSupplierFinished,
             <SupplierTimeline snapshot={snapshot} clockOffset={clockOffset} connected={search.connected} />
 
             <div className="columns">
-                <OfferList snapshot={snapshot} clockOffset={clockOffset} onPriceChecked={refresh} />
+                <OfferList
+                    snapshot={snapshot}
+                    clockOffset={clockOffset}
+                    view={view}
+                    onViewChange={onViewChange}
+                    onPriceChecked={refresh}
+                />
                 {children}
             </div>
         </div>

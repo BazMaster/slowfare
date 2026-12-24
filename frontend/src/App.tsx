@@ -10,7 +10,7 @@ import { SupplierControls } from './suppliers/SupplierControls'
 import { useSuppliers } from './suppliers/useSuppliers'
 
 export function App() {
-    const { searchId, created, openSearch } = useSearchLocation()
+    const { searchId, created, view, openSearch, changeView } = useSearchLocation()
     const [criteria, setCriteria] = useState(defaultCriteria)
     const suppliers = useSuppliers()
 
@@ -43,6 +43,8 @@ export function App() {
                         key={searchId}
                         searchId={searchId}
                         created={created}
+                        view={view}
+                        onViewChange={changeView}
                         onLoaded={setCriteria}
                         onSupplierFinished={suppliers.refresh}
                     >

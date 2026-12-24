@@ -1,56 +1,129 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Snapshot } from '../api/types'
+import { plural } from '../shared/format'
 import { useNow } from '../shared/useNow'
-import { OfferRow } from './OfferRow'
+import { FlightCard } from './FlightCard'
+import { arrangeFlights, groupFlights } from './flights'
+import { ListControls } from './ListControls'
+import { DEFAULT_VIEW, type ListView } from './listView'
 import { PriceCheckDialog } from './PriceCheckDialog'
 import { usePriceCheck } from './usePriceCheck'
 
 const PRICE_AGE_REFRESH_MS = 15_000
 
-type Props = { snapshot: Snapshot; clockOffset: number; onPriceChecked: () => void }
+type Props = {
+    snapshot: Snapshot
+    clockOffset: number
+    view: ListView
+    onViewChange: (view: ListView) => void
+    onPriceChecked: () => void
+}
 
-export function OfferList({ snapshot, clockOffset, onPriceChecked }: Props) {
+export function OfferList({ snapshot, clockOffset, view, onViewChange, onPriceChecked }: Props) {
     const { checkingId, result, check, close } = usePriceCheck(onPriceChecked)
     const now = useNow(PRICE_AGE_REFRESH_MS) + clockOffset
     const { offers, suppliers, criteria, status, fresh_seconds } = snapshot
 
-    // Offers that were here when the page opened are not news.
-    const [knownIds] = useState(() => new Set(offers.map((offer) => offer.id)))
-    const supplierNames = new Map(suppliers.map(({ key, name }) => [key, name]))
+    const all = useMemo(() => groupFlights(offers), [offers])
+    const shown = useMemo(() => arrangeFlights(all, view), [all, view])
+
+    // Flights that were here when the page opened are not news. Neither are those that were already highlighted.
+    const [seenKeys, setSeenKeys] = useState<ReadonlySet<string>>(() => new Set(all.map((flight) => flight.key)))
+    const markSeen = useCallback((key: string) => setSeenKeys((keys) => new Set(keys).add(key)), [])
+
+    // Kept here and not in the card, so that a card hidden by the filter comes back as it was.
+    const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(new Set())
+    const toggle = useCallback((key: string) => {
+        setOpenKeys((keys) => {
+            const next = new Set(keys)
+            if (!next.delete(key)) next.add(key)
+            return next
+        })
+    }, [])
+
+    const heading = useRef<HTMLHeadingElement>(null)
+    const dialogOpen = result !== null
+    useEffect(() => {
+        if (!dialogOpen) return
+        // A sold out offer takes its button away, so the focus needs another place to return to.
+        return () => {
+            if (document.activeElement === document.body) heading.current?.focus()
+        }
+    }, [dialogOpen])
+
+    // The button that was pressed disappears too.
+    const reset = (next: ListView) => {
+        onViewChange(next)
+        heading.current?.focus()
+    }
+
+    const names = new Map(suppliers.map(({ key, name }) => [key, name]))
+    const supplierName = (key: string) => names.get(key) ?? key
+    const running = status === 'running'
 
     return (
         <section className="offers" aria-labelledby="offers-title">
             <header className="offers-header">
-                <h2 id="offers-title">Offers</h2>
+                <h2 id="offers-title" ref={heading} tabIndex={-1}>
+                    Flights
+                </h2>
                 <p className="quiet">
-                    Cheapest first. Total price for {criteria.adults === 1 ? '1 adult' : `${criteria.adults} adults`},
-                    local times.
+                    {shown.length < all.length && `Showing ${shown.length} of ${all.length}. `}
+                    Total price for {plural(criteria.adults, 'adult')}, local times.
                 </p>
+                <ListControls view={view} onChange={onViewChange} onReset={() => reset(DEFAULT_VIEW)} />
             </header>
 
-            {offers.length === 0 && (
+            {all.length === 0 && (
                 <p className="offers-empty">
-                    {status === 'running' ? 'The first offers will appear here.' : 'Nothing to show for this search.'}
+                    {running ? 'The first offers will appear here.' : 'Nothing to show for this search.'}
                 </p>
             )}
+            {/* Always on the page, or screen readers would miss the message. */}
+            <div role="status">
+                {all.length > 0 && shown.length === 0 && (
+                    <div className="offers-empty">
+                        <p>
+                            {view.maxStops === 0 ? 'No direct flights' : 'No flights with up to 1 stop'}
+                            {running ? ' yet. Some suppliers are still answering.' : ' in this search.'}
+                        </p>
+                        <button className="button" type="button" onClick={() => reset({ ...view, maxStops: null })}>
+                            Show all flights
+                        </button>
+                    </div>
+                )}
+            </div>
 
             <ul>
-                {offers.map((offer) => (
-                    <OfferRow
-                        key={offer.id}
-                        offer={offer}
-                        supplierName={supplierNames.get(offer.supplier) ?? offer.supplier}
+                {shown.map((flight) => (
+                    <FlightCard
+                        key={flight.key}
+                        flight={flight}
+                        supplierName={supplierName}
                         now={now}
                         freshSeconds={fresh_seconds}
-                        isNew={!knownIds.has(offer.id)}
-                        checking={checkingId === offer.id}
-                        disabled={checkingId !== null}
+                        isNew={!seenKeys.has(flight.key)}
+                        onSeen={markSeen}
+                        expanded={openKeys.has(flight.key)}
+                        onToggle={toggle}
+                        checkingId={checkingId}
                         onSelect={check}
                     />
                 ))}
             </ul>
 
-            {result && <PriceCheckDialog result={result} checkingId={checkingId} check={check} close={close} />}
+            {result && (
+                <PriceCheckDialog
+                    result={result}
+                    supplierName={supplierName}
+                    alternative={all
+                        .find((flight) => flight.key === result.offer.flight_key)
+                        ?.offers.find((offer) => offer.id !== result.offer.id)}
+                    checkingId={checkingId}
+                    check={check}
+                    close={close}
+                />
+            )}
         </section>
     )
 }

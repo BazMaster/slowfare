@@ -41,7 +41,8 @@ function makeOffers(supplier, criteria, batch) {
             const day = new Date(Date.parse(date) + Math.floor(h / 24) * 86_400_000).toISOString().slice(0, 10)
             return `${day}T${String(h % 24).padStart(2, '0')}:${n}5:00`
         }
-        const flight = (k) => `${supplier.prefix} ${200 + batch * 10 + n + k}`
+        // Every supplier sells the first flight of the first batch.
+        const flight = (k) => `${batch + n === 0 ? 'MD' : supplier.prefix}${200 + batch * 10 + n + k}`
         const leg = (from, to, start, end, k) => ({
             flight_number: flight(k), origin: from, destination: to,
             departs_at: `${time(start)}+00:00`, arrives_at: `${time(end)}+01:00`,
@@ -52,7 +53,8 @@ function makeOffers(supplier, criteria, batch) {
             : [leg(origin, 'VIE', hour, hour + 4, 0), leg('VIE', destination, hour + 6, hour + 8, 5)]
         const amount_minor = (8_990 + ((n * 3_710 + batch * 1_930 + supplier.name.length * 670) % 21_000)) * criteria.adults
         return {
-            id: randomUUID(), supplier: supplier.key, price: { amount_minor, currency: 'EUR' },
+            id: randomUUID(), supplier: supplier.key,
+            flight_key: segments.map((s) => Object.values(s).join('_')).join('+'), price: { amount_minor, currency: 'EUR' },
             price_state: 'live', price_checked_at: iso(),
             itinerary: { duration_minutes: direct ? 180 : 420, stops: segments.length - 1, segments },
         }
@@ -138,10 +140,16 @@ function startSearch(criteria) {
 
 // The cheapest offer always has a new price; every 5th is sold out; every 7th check fails.
 function select(offer, expected) {
-    const position = [...searches.values()].find((s) => s.offers.includes(offer)).offers.indexOf(offer)
+    const search = [...searches.values()].find((s) => s.offers.includes(offer))
+    const position = search.offers.indexOf(offer)
     const answer = (status, previous_price = null) => ({ status, offer, previous_price })
     if (position % 7 === 6) return answer('check_failed')
-    if (position % 5 === 4) return answer('unavailable')
+    if (position % 5 === 4) {
+        search.offers.splice(position, 1)
+        offersById.delete(offer.id)
+        changed(search)
+        return answer('unavailable')
+    }
     if (position === 0 && !offer.repriced) {
         Object.defineProperty(offer, 'repriced', { value: true })
         offer.price = { ...offer.price, amount_minor: offer.price.amount_minor + 1_240 }

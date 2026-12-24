@@ -1,4 +1,5 @@
 import type { Snapshot } from '../api/types'
+import { countFlights } from '../offers/flights'
 import { formatSeconds, plural } from '../shared/format'
 
 export type Headline = {
@@ -18,6 +19,7 @@ export function timeToFirstOffers(snapshot: Snapshot): number | null {
 
 export function describeSearch(snapshot: Snapshot): Headline {
     const offers = snapshot.offers.length
+    const found = `${plural(countFlights(snapshot.offers), 'flight')}, ${plural(offers, 'offer')}`
     const suppliers = snapshot.suppliers.length
     const first = timeToFirstOffers(snapshot)
     const firstOffers = first === null ? null : `First offers after ${formatSeconds(first)}`
@@ -29,7 +31,7 @@ export function describeSearch(snapshot: Snapshot): Headline {
             return { title, detail: `Asking ${plural(asked, 'supplier')}. No offers yet.`, announcement: title }
         }
         return {
-            title: `${plural(offers, 'offer')} so far`,
+            title: `${found} so far`,
             detail: firstOffers ?? 'More suppliers are still answering.',
             announcement: 'First offers are here. The search continues.',
         }
@@ -41,14 +43,14 @@ export function describeSearch(snapshot: Snapshot): Headline {
     if (silent === suppliers && suppliers > 0) {
         return offers === 0
             ? finished('No supplier answered', 'Every supplier failed this time. Try the search again.')
-            : finished(plural(offers, 'offer'), 'No supplier answered in full. These are the offers we have.')
+            : finished(found, 'No supplier answered in full. These are the offers we have.')
     }
 
     const gaps = silent === 0 ? null : `${silent} of ${plural(suppliers, 'supplier')} did not answer in full`
     if (offers === 0) {
         return finished('No flights found', gaps ? `${gaps}, so there may be more.` : 'Try another date or route.')
     }
-    return finished(plural(offers, 'offer'), [`Completed in ${total}`, firstOffers, gaps].filter(Boolean).join(' · '))
+    return finished(found, [`Completed in ${total}`, firstOffers, gaps].filter(Boolean).join(' · '))
 }
 
 function finished(title: string, detail: string): Headline {

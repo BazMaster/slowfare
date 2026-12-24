@@ -24,6 +24,7 @@ export function makeOffer(part: Partial<Offer> = {}): Offer {
     return {
         id: 'offer-1',
         supplier: 'one',
+        flight_key: 'flight-1',
         price: { amount_minor: 25980, currency: 'EUR' },
         price_state: 'live',
         price_checked_at: at(2),
@@ -42,6 +43,26 @@ export function makeOffer(part: Partial<Offer> = {}): Offer {
         },
         ...part,
     }
+}
+
+type FlightPart = { key?: string; price?: number; departs?: string; minutes?: number; stops?: number }
+
+/** An offer described only by what matters for grouping, filtering and sorting. */
+export function makeFlightOffer(id: string, supplier: string, part: FlightPart = {}): Offer {
+    const { key = id, price = 10000, departs = '2027-03-14T08:15:00+00:00', minutes = 200, stops = 0 } = part
+    const segment = makeOffer().itinerary.segments[0]!
+
+    return makeOffer({
+        id,
+        supplier,
+        flight_key: key,
+        price: { amount_minor: price, currency: 'EUR' },
+        itinerary: {
+            duration_minutes: minutes,
+            stops,
+            segments: Array.from({ length: stops + 1 }, () => ({ ...segment, departs_at: departs })),
+        },
+    })
 }
 
 export function makeSnapshot(part: Partial<Snapshot> = {}): Snapshot {
