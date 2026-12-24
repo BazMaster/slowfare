@@ -27,7 +27,7 @@ final readonly class SupplierHttp
 
     private const int RETRY_DELAY_MS = 200;
 
-    /** Less time is not worth a call. A timeout that rounds to 0 ms would even mean "no timeout" to curl. */
+    /** Less time is not worth a call, and Guzzle refuses a timeout below 1 ms. */
     private const float MIN_SECONDS = 0.05;
 
     public function __construct(

@@ -152,6 +152,7 @@ final readonly class CircuitBreaker
 
     private function key(string $service): string
     {
+        // Not "circuit:", where v0.1.0 may have left entries without a token.
         return "circuit-breaker:$service";
     }
 }

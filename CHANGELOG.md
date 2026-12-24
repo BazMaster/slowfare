@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - A page that stays open now shows the age of prices older than 2 minutes. Before, only a reload did.
 - A slow call from before a pause can no longer end the trial call of the circuit breaker, or close the breaker.
-- A search with a silent supplier now ends right after its deadline. The closing job could run up to one second too early and do nothing.
+- The job that closes a search with a silent supplier could run up to one second too early and do nothing. Now it always runs after the deadline, within a few seconds.
 - A supplier is no longer called when less than 50 ms are left before the deadline.
 
 ### Security
