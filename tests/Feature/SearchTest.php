@@ -13,6 +13,7 @@ use App\Search\OfferCollector;
 use App\Search\OfferSource;
 use App\Search\StartSearch;
 use App\Suppliers\Contracts\SupplierException;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -61,11 +62,24 @@ it('gives every supplier its own queue and plans the end of the search', functio
     Queue::fake();
     useSuppliers(new FakeSupplier('one'), new FakeSupplier('two'));
 
-    $search = startSearch();
+    startSearch();
 
     Queue::assertPushedOn('supplier-one', QuerySupplier::class);
     Queue::assertPushedOn('supplier-two', QuerySupplier::class);
-    Queue::assertPushed(CloseSearch::class, fn (CloseSearch $job): bool => $job->delay == $search->deadline_at);
+    Queue::assertPushed(CloseSearch::class);
+});
+
+it('does not close the search too early, although the queue counts in whole seconds', function (): void {
+    Queue::fake();
+    useSuppliers(new FakeSupplier('silent'));
+    $this->travelTo('2027-03-01 10:00:00.900');
+    $search = startSearch();
+    $job = Queue::pushed(CloseSearch::class)->sole();
+
+    $this->travelTo(CarbonImmutable::createFromTimestamp($job->delay->getTimestamp()));
+    app()->call([$job, 'handle']);
+
+    expect($search->refresh()->isRunning())->toBeFalse();
 });
 
 it('keeps working when one supplier fails', function (): void {
