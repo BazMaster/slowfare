@@ -27,6 +27,9 @@ final readonly class SupplierHttp
 
     private const int RETRY_DELAY_MS = 200;
 
+    /** Less time is not worth a call. A timeout that rounds to 0 ms would even mean "no timeout" to curl. */
+    private const float MIN_SECONDS = 0.05;
+
     public function __construct(
         private Factory $http,
         private string $baseUrl,
@@ -54,8 +57,12 @@ final readonly class SupplierHttp
     {
         $lastError = SupplierException::outOfTime();
 
-        for ($attempt = 1; $attempt <= self::ATTEMPTS && ! $deadline->hasPassed(); $attempt++) {
+        for ($attempt = 1; $attempt <= self::ATTEMPTS; $attempt++) {
             $secondsLeft = $deadline->secondsLeft();
+
+            if ($secondsLeft < self::MIN_SECONDS) {
+                break;
+            }
 
             try {
                 $response = $this->http

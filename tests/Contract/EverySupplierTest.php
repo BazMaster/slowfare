@@ -44,3 +44,17 @@ it('does not call anybody after the deadline', function (string $supplier): void
     expect(supplierError(fn () => iterator_to_array($search))->timedOut)->toBeTrue();
     Http::assertNothingSent();
 })->with('suppliers');
+
+it('does not start a call that has no chance to finish', function (string $supplier): void {
+    $this->freezeTime();
+    Http::fake();
+    $search = fn (int $milliseconds) => supplierError(fn () => iterator_to_array(
+        app(SupplierRegistry::class)->get($supplier)->search(savedSearch(), new Deadline(now()->toImmutable()->addMilliseconds($milliseconds))),
+    ));
+
+    expect($search(49)->supplierAtFault)->toBeFalse();
+    Http::assertNothingSent();
+
+    $search(50); // The empty fake answer cannot be read, but the call was made.
+    Http::assertSentCount(1);
+})->with('suppliers');
