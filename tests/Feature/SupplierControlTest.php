@@ -40,6 +40,21 @@ it('does not let other websites call the API', function (): void {
     ])->assertHeaderMissing('Access-Control-Allow-Origin');
 });
 
+it('accepts only JSON, because other websites can send anything else without asking', function (string $path, string $contentType): void {
+    $this->call('POST', $path, server: ['CONTENT_TYPE' => $contentType])
+        ->assertStatus(415)
+        ->assertJsonPath('message', 'Send the request body as application/json.');
+})->with(['/api/searches', '/api/offers/0199f0a0-0000-7000-8000-000000000000/select'])
+    ->with(['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain', 'text/plain; x=/json', '']);
+
+it('does not accept a form that claims to be a PUT request', function (): void {
+    Http::fake();
+
+    $this->post('/api/suppliers/alpha/mode', ['_method' => 'PUT', 'mode' => 'down'])->assertStatus(415);
+
+    Http::assertNothingSent();
+});
+
 it('refuses unknown suppliers and modes', function (): void {
     $this->putJson('/api/suppliers/delta/mode', ['mode' => 'down'])->assertNotFound();
     $this->putJson('/api/suppliers/alpha/mode', ['mode' => 'explode'])->assertUnprocessable();
