@@ -28,6 +28,14 @@ Flight suppliers are slow, speak different formats and fail often. If a page wai
 5. The browser answers a signal by loading `GET /api/searches/{id}`, the full snapshot. A lost signal does no harm: the next one, a reload, a reconnect or slow polling brings the same snapshot.
 6. The search closes when every supplier is done, or at the deadline. Suppliers still working then are marked `timed_out`.
 
+## One flight, several suppliers
+
+The server gives every offer a `flight_key`, made from all its segments. Offers stay separate: each has its own supplier, price and price check. The browser puts offers with the same key on one card, at the lowest price, and does so again for every snapshot. So cards are correct in any order of arrival, after a reload and when a supplier fails. The rule is in [decision 7](decisions/0007-same-flight.md).
+
+An offer that turns out to be sold out is removed from the search. The card goes on with the next offer.
+
+The filter and the order live in the page address (`stops=0`, `stops=1`, `sort=duration`, `sort=departure`). The API does not know them.
+
 ## Boundaries
 
 - `App\Search` knows only the `Supplier` interface and the registry. It never mentions Alpha, Bravo or Charlie.
@@ -82,6 +90,7 @@ type Snapshot = {
 type Offer = {
   id: string
   supplier: string                 // supplier key
+  flight_key: string               // equal for offers of the same flight; compare it, do not read it
   price: Money                     // total for all adults
   price_state: 'live' | 'cached'
   price_checked_at: string
@@ -98,6 +107,8 @@ type Selection = {
   previous_price: Money | null     // set only for price_changed
 }
 ```
+
+`unavailable` also removes the offer from the search; asking for it again gives 404.
 
 `skipped` means the circuit breaker did not allow a call. `price_changed` is not a selection: the visitor must accept the new price by sending it as `expected_amount_minor`.
 
@@ -142,5 +153,6 @@ Every supplier uses invented names and a different style on purpose. Prices in E
 **Behaviour**
 
 - The same request gives the same flights. Prices drift every minute for some offers, so a cached price can really be wrong. The offer id holds everything needed to calculate its price again. A few offers are sold out at price check.
+- Two of Bravo's and four of Charlie's offers are flights of another supplier's airline at their own price, so 40 offers are 34 flights.
 - No supplier flies to or from `FAE`: use it to see the empty state.
 - Environment: `PORT` (8080), `SIM_ALPHA_DELAY_MS` (2000), `SIM_BRAVO_DELAY_MS` (8000), `SIM_CHARLIE_PAGE_DELAY_MS` (6000), `SIM_QUOTE_DELAY_MS` (400).

@@ -25,7 +25,7 @@ it('turns XML journeys into offers and skips the one without a fare', function (
             'amount_minor' => 29618,
             'currency' => 'EUR',
             'segments' => [[
-                'flight_number' => 'NW0303',
+                'flight_number' => 'NW303',
                 'origin' => 'LIS',
                 'destination' => 'BER',
                 'departs_at' => '2027-03-14T14:40:00+00:00',

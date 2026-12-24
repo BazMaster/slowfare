@@ -2,6 +2,21 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-24
+
+### Added
+
+- The same flight from several suppliers is one card with the lowest price. Its other offers can be opened, compared and selected.
+- Filter by number of stops, and sorting by price, duration or departure. Both are kept in the page address.
+- After a price check, the page names another supplier that sells the same flight.
+- `flight_key` for each offer in the API: equal for offers of the same flight.
+- The simulated suppliers now sell some flights of each other. Before, no flight was ever sold twice.
+
+### Changed
+
+- An offer that turns out to be sold out is removed from the search. Before, it stayed in the list. A page that is already open may show it until it loads the search again.
+- Flight numbers have no zeros in front: `NW0118` is now `NW118`.
+
 ## [0.1.1] - 2026-12-24
 
 ### Fixed
@@ -29,5 +44,6 @@ First working prototype.
 - Circuit breaker, and buttons to break and repair suppliers.
 - Benchmark with separate results for cold and warm cache.
 
+[0.2.0]: https://github.com/BazMaster/slowfare/releases/tag/v0.2.0
 [0.1.1]: https://github.com/BazMaster/slowfare/releases/tag/v0.1.1
 [0.1.0]: https://github.com/BazMaster/slowfare/releases/tag/v0.1.0

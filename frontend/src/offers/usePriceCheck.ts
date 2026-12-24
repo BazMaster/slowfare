@@ -23,8 +23,10 @@ export function usePriceCheck(onChecked: () => void): PriceCheck {
                 setResult(await selectOffer(offer.id, offer.price.amount_minor))
                 onChecked()
             } catch (error) {
-                const status = error instanceof NotFoundError ? 'unavailable' : 'check_failed'
-                setResult({ status, offer, previous_price: null })
+                const gone = error instanceof NotFoundError
+                setResult({ status: gone ? 'unavailable' : 'check_failed', offer, previous_price: null })
+                // Somebody else has already found out that it is sold out, so our list is old.
+                if (gone) onChecked()
             } finally {
                 setCheckingId(null)
             }

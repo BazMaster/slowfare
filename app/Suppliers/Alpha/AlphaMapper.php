@@ -37,7 +37,7 @@ final readonly class AlphaMapper
     private function segment(array $segment): Segment
     {
         return new Segment(
-            str_replace(' ', '', $segment['flight']),
+            $segment['flight'],
             $segment['from'],
             $segment['to'],
             CarbonImmutable::parse($segment['departsAt']),

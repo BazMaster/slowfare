@@ -44,6 +44,8 @@ export type Segment = {
 export type Offer = {
     id: string
     supplier: string
+    /** The same for every offer of the same flight, whoever sells it. */
+    flight_key: string
     price: Money
     price_state: 'live' | 'cached'
     price_checked_at: string

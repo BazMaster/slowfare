@@ -1,11 +1,16 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import type { Selection } from '../api/types'
+import type { Offer, Selection } from '../api/types'
 import { formatMoney, localTime } from '../shared/format'
 import type { PriceCheck } from './usePriceCheck'
 
-type Props = { result: Selection } & Pick<PriceCheck, 'checkingId' | 'check' | 'close'>
+type Props = {
+    result: Selection
+    supplierName: (key: string) => string
+    /** The cheapest other offer for the same flight. */
+    alternative: Offer | undefined
+} & Pick<PriceCheck, 'checkingId' | 'check' | 'close'>
 
-export function PriceCheckDialog({ result, checkingId, check, close }: Props) {
+export function PriceCheckDialog({ result, supplierName, alternative, checkingId, check, close }: Props) {
     const dialog = useRef<HTMLDialogElement>(null)
     const { status, offer, previous_price } = result
     const busy = checkingId !== null
@@ -18,6 +23,12 @@ export function PriceCheckDialog({ result, checkingId, check, close }: Props) {
         return () => element?.close()
     }, [])
 
+    const otherSupplier = alternative && (
+        <p>
+            {supplierName(alternative.supplier)} sells the same flight for {formatMoney(alternative.price)}.
+            Baggage and fare rules may differ.
+        </p>
+    )
     const checkAgain = (label: string) => (
         <button
             className="button button-primary"
@@ -62,6 +73,7 @@ export function PriceCheckDialog({ result, checkingId, check, close }: Props) {
                         {formatMoney(offer.price)}
                     </p>
                     <p>The supplier has a new price for this flight. Nothing is selected until you accept it.</p>
+                    {otherSupplier}
                 </>
             ),
             actions: (
@@ -73,12 +85,22 @@ export function PriceCheckDialog({ result, checkingId, check, close }: Props) {
         },
         unavailable: {
             title: 'No longer available',
-            text: <p>The supplier does not sell this flight any more. Please choose another one.</p>,
+            text: (
+                <>
+                    <p>The supplier does not sell this flight any more.</p>
+                    {otherSupplier ?? <p>Please choose another one.</p>}
+                </>
+            ),
             actions: closeWith('Back to offers'),
         },
         check_failed: {
             title: 'The price could not be checked',
-            text: <p>The supplier did not answer. Try again, or choose another offer.</p>,
+            text: (
+                <>
+                    <p>The supplier did not answer. Try again, or choose another offer.</p>
+                    {otherSupplier}
+                </>
+            ),
             actions: (
                 <>
                     {checkAgain('Try again')}
@@ -104,7 +126,8 @@ export function PriceCheckDialog({ result, checkingId, check, close }: Props) {
             <h2 id="dialog-title">{view.title}</h2>
             {first && last && (
                 <p className="dialog-flight">
-                    {localTime(first.departs_at)} {first.origin} → {localTime(last.arrives_at)} {last.destination}
+                    {localTime(first.departs_at)} {first.origin} → {localTime(last.arrives_at)} {last.destination} ·{' '}
+                    {supplierName(offer.supplier)}
                 </p>
             )}
             <div aria-live="polite">{view.text}</div>

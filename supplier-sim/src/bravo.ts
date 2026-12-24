@@ -71,7 +71,7 @@ function toLeg(segment: Segment): string {
     const departure = toMoment('Departure', segment.departure, segment.departureOffset)
     const arrival = toMoment('Arrival', segment.arrival, segment.arrivalOffset)
 
-    return `<Leg carrier="NW" number="${number}" origin="${segment.from}" destination="${segment.to}">${departure}${arrival}</Leg>`
+    return `<Leg carrier="${segment.carrier}" number="${number}" origin="${segment.from}" destination="${segment.to}">${departure}${arrival}</Leg>`
 }
 
 /** <Departure date="14MAR27" time="0815" offset="+0100"/> */

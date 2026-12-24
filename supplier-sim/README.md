@@ -33,6 +33,7 @@ curl -X PUT localhost:8080/control/suppliers/bravo -d '{"mode":"down"}'
 ## How it works
 
 - Flights are not stored. They are calculated from a hash of supplier, route, date and index, so the same search always gives the same flights.
+- Bravo and Charlie also sell a few flights of the other suppliers, for up to 6% more or less. See `RESOLD` in `src/flights.ts`.
 - About 40% of the offers get a new price every minute, at most 5% away from the normal fare. About 5% are sold out at a price check.
 - An offer id such as `AL-LIS-BER-2027-03-14-2-0` contains the search and the index, which is enough to calculate the price again.
 - Flights exist between LIS, BER, WAW, MAD, CDG, AMS, VIE, CPH, ATH and FCO. Any other code, for example `FAE`, gives an empty answer.

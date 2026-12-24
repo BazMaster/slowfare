@@ -5,7 +5,7 @@ import { findMinute, startSimulator } from './helpers.ts'
 const SEARCH = '/bravo/search.xml?origin=LIS&destination=BER&date=14032027&pax=2'
 
 const LEG =
-    '<Leg carrier="NW" number="\\d{4}" origin="[A-Z]{3}" destination="[A-Z]{3}">' +
+    '<Leg carrier="(?:NW|VL)" number="\\d{4}" origin="[A-Z]{3}" destination="[A-Z]{3}">' +
     '<Departure date="1[45]MAR27" time="\\d{4}" offset="\\+0[01]00"/>' +
     '<Arrival date="1[45]MAR27" time="\\d{4}" offset="\\+0[01]00"/></Leg>'
 const JOURNEY = `<Journey ref="[^"]+">(<Fare currency="EUR" decimals="2">\\d+</Fare>)?(${LEG}){1,2}</Journey>`

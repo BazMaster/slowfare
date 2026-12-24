@@ -31,7 +31,7 @@ test('answers with 20 different results on 5 pages', async (t) => {
         assert.equal(hops[0]!.depOffset, 0)
         assert.equal(hops.at(-1)!.arrOffset, 60)
         for (const hop of hops) {
-            assert.match(hop.code, /^KT\d{3}$/)
+            assert.match(hop.code, /^(KT|VL|NW)\d{3}$/)
             assert.ok(Number.isInteger(hop.dep) && hop.arr > hop.dep)
         }
     }

@@ -46,7 +46,7 @@ function toFare(offer: Offer) {
         fareId: offer.id,
         totalPrice: formatCents(offer.priceCents),
         segments: offer.flight.segments.map((segment) => ({
-            flight: `VL ${segment.number}`,
+            flight: `${segment.carrier} ${segment.number}`,
             from: segment.from,
             to: segment.to,
             departsAt: isoWithOffset(segment.departure, segment.departureOffset),

@@ -24,11 +24,25 @@ await pause(800)
 
 // Cold: first offers after about 2 seconds, the last ones after more than 30.
 await search()
-await page.getByRole('heading', { level: 1, name: '40 offers', exact: true }).waitFor({ timeout: 60_000 })
+await page.getByRole('heading', { level: 1, name: '34 flights, 40 offers', exact: true }).waitFor({ timeout: 60_000 })
 await pause(1500)
 
+// One flight, three suppliers.
+const compare = page.getByRole('button', { name: /^Compare 3 offers/ }).first()
+await compare.scrollIntoViewIfNeeded()
+await compare.click()
+await pause(2000)
+await page.getByRole('button', { name: /^Hide 3 offers/ }).click()
+
+await page.getByRole('radio', { name: 'Direct' }).check({ force: true })
+await pause(1200)
+await page.getByRole('radio', { name: 'Departure' }).check({ force: true })
+await pause(1500)
+await page.getByRole('button', { name: 'Reset' }).click()
+await pause(800)
+
 // The price is asked for again before an offer counts as selected.
-await page.locator('.offer').first().getByRole('button').click()
+await page.locator('.flight').first().getByRole('button', { name: /^Select/ }).first().click()
 await page.getByRole('dialog').waitFor()
 await pause(2000)
 await page.keyboard.press('Escape')

@@ -36,6 +36,8 @@ final readonly class SelectOffer
         }
 
         if ($price === null) {
+            $this->collector->remove($offer);
+
             return new Selection(SelectionStatus::Unavailable, $offer);
         }
 
