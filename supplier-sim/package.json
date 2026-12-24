@@ -1,0 +1,20 @@
+{
+    "name": "slowfare-supplier-sim",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Three invented flight suppliers: slow, inconsistent and sometimes broken",
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "scripts": {
+        "start": "node src/main.ts",
+        "test": "node --test \"test/*.test.ts\"",
+        "typecheck": "tsc",
+        "fixtures": "node fixtures/write.ts"
+    },
+    "devDependencies": {
+        "@types/node": "^24.19.5",
+        "typescript": "^7.1.2"
+    }
+}

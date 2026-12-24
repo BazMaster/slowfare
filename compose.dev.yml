@@ -1,0 +1,63 @@
+# Tools for developers, separate from compose.yml, so tests never touch the running demo.
+#
+#   docker compose -f compose.dev.yml run --rm check             all PHP checks
+#   docker compose -f compose.dev.yml run --rm check composer test
+#   docker compose -f compose.dev.yml run --rm php composer fix  tools that change your files
+name: slowfare-dev
+
+x-php: &php
+  image: slowfare-dev:local
+  build:
+    context: .
+    target: dev
+  # The base image checks a web server, which does not run here.
+  healthcheck: { disable: true }
+
+services:
+  # Runs on a copy of the code, so it is fast on every system.
+  check:
+    <<: *php
+    entrypoint: ["sh", "/source/docker/check-entrypoint.sh"]
+    command: ["composer", "check"]
+    volumes:
+      - .:/source:ro
+      - vendor:/srv/slowfare/vendor
+      - composer-cache:/tmp/composer-cache
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  # Runs on your files.
+  php:
+    <<: *php
+    volumes:
+      - .:/srv/slowfare
+      - vendor:/srv/slowfare/vendor
+      - composer-cache:/tmp/composer-cache
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: slowfare_test
+      POSTGRES_USER: slowfare
+      POSTGRES_PASSWORD: slowfare
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "slowfare"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+
+volumes:
+  vendor:
+  composer-cache:

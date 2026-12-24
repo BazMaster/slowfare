@@ -1,0 +1,137 @@
+name: slowfare
+
+x-app: &app
+  image: slowfare-app:local
+  build:
+    context: .
+    target: production
+  init: true
+  restart: unless-stopped
+  environment: &app-environment
+    APP_ENV: local
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:-}
+    APP_URL: http://localhost:${SLOWFARE_PORT:-8110}
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_DATABASE: slowfare
+    DB_USERNAME: slowfare
+    DB_PASSWORD: slowfare
+    REDIS_HOST: redis
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    SESSION_DRIVER: file
+    BROADCAST_CONNECTION: reverb
+    # Not secrets: Reverb is reachable only through this local setup.
+    REVERB_APP_ID: slowfare
+    REVERB_APP_KEY: slowfare-local
+    REVERB_APP_SECRET: slowfare-local-only
+    REVERB_HOST: reverb
+    REVERB_PORT: "8080"
+    REVERB_SCHEME: http
+    SIMULATOR_URL: http://supplier-sim:8080
+  depends_on: &app-depends-on
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  app:
+    <<: *app
+    ports:
+      - "127.0.0.1:${SLOWFARE_PORT:-8110}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/up"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      <<: *app-depends-on
+      supplier-sim: { condition: service_healthy }
+      reverb: { condition: service_started }
+      horizon: { condition: service_started }
+
+  horizon:
+    <<: *app
+    command: ["php", "artisan", "horizon"]
+    # Longer than the slowest supplier job, so a restart loses no work.
+    stop_grace_period: 60s
+    healthcheck: { disable: true }
+
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    healthcheck: { disable: true }
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck: { disable: true }
+
+  migrate:
+    <<: *app
+    command: ["php", "artisan", "migrate", "--force"]
+    restart: "no"
+    healthcheck: { disable: true }
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  supplier-sim:
+    build: ./supplier-sim
+    image: slowfare-supplier-sim:local
+    init: true
+    restart: unless-stopped
+    environment:
+      SIM_ALPHA_DELAY_MS: ${SIM_ALPHA_DELAY_MS:-2000}
+      SIM_BRAVO_DELAY_MS: ${SIM_BRAVO_DELAY_MS:-8000}
+      SIM_CHARLIE_PAGE_DELAY_MS: ${SIM_CHARLIE_PAGE_DELAY_MS:-6000}
+      SIM_QUOTE_DELAY_MS: ${SIM_QUOTE_DELAY_MS:-400}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: slowfare
+      POSTGRES_USER: slowfare
+      POSTGRES_PASSWORD: slowfare
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "slowfare"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+
+  # Only on request: docker compose run --rm benchmark
+  benchmark:
+    image: grafana/k6:2.4.0
+    profiles: [benchmark]
+    # Writes the result into the mounted folder.
+    user: root
+    command: ["run", "--quiet", "/scripts/search.js"]
+    volumes:
+      - ./benchmarks/search.js:/scripts/search.js:ro
+      - ./benchmarks/results:/results
+    depends_on:
+      app: { condition: service_healthy }
+
+volumes:
+  postgres:

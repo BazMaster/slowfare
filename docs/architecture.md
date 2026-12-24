@@ -121,7 +121,7 @@ Every supplier uses invented names and a different style on purpose. Prices in E
 ```
 
 - `GET /bravo/price.xml?ref=...` answers `<PriceResponse ref="..."><Fare currency="EUR" decimals="2">25980</Fare></PriceResponse>`
-- Errors come with HTTP 200: `<Error code="SYSTEM_DOWN">...</Error>`, `<Error code="REF_NOT_FOUND">...</Error>` when sold out.
+- Errors come with HTTP 200 (only an invalid request answers 400): `<Error code="SYSTEM_DOWN">...</Error>`, `<Error code="REF_NOT_FOUND">...</Error>` when sold out.
 
 **Charlie** needs about 30 s: 5 pages, about 6 s each, 4 results per page. Times are Unix seconds plus the local offset in minutes. Every first request for page 3 of a search fails with 503, the next one works.
 
