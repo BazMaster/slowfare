@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- A sold out offer disappears from the search for everybody. Before, it stayed in the list.
+- An offer that turns out to be sold out is removed from the search. Before, it stayed in the list. A page that is already open may show it until it loads the search again.
 - Flight numbers have no zeros in front: `NW0118` is now `NW118`.
 
 ## [0.1.1] - 2026-12-24

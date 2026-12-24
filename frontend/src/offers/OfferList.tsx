@@ -42,27 +42,35 @@ export function OfferList({ snapshot, clockOffset, view, onViewChange, onPriceCh
     }, [])
 
     const heading = useRef<HTMLHeadingElement>(null)
-    const dialogOpen = result !== null
+    const focused = useRef<Element | null>(null)
     useEffect(() => {
-        if (!dialogOpen) return
-        // A sold out offer takes its button away, so the focus needs another place to return to.
-        return () => {
-            if (document.activeElement === document.body) heading.current?.focus()
+        // A sold out offer takes its button away. If the focus was there, it needs another place.
+        if (focused.current?.isConnected === false && document.activeElement === document.body) {
+            heading.current?.focus({ preventScroll: true })
         }
-    }, [dialogOpen])
+    })
 
-    // The button that was pressed disappears too.
-    const reset = (next: ListView) => {
+    // Spoken when the visitor changes the view, not for every new offer.
+    const [announcement, setAnnouncement] = useState('')
+    const changeView = (next: ListView) => {
+        const count = arrangeFlights(all, next).length
+        setAnnouncement(count === 0 ? '' : `Showing ${count} of ${plural(all.length, 'flight')}, sorted by ${next.sort}.`)
         onViewChange(next)
-        heading.current?.focus()
     }
 
     const names = new Map(suppliers.map(({ key, name }) => [key, name]))
     const supplierName = (key: string) => names.get(key) ?? key
     const running = status === 'running'
+    const hidesAll = all.length > 0 && shown.length === 0
 
     return (
-        <section className="offers" aria-labelledby="offers-title">
+        <section
+            className="offers"
+            aria-labelledby="offers-title"
+            onFocus={(event) => {
+                focused.current = event.target
+            }}
+        >
             <header className="offers-header">
                 <h2 id="offers-title" ref={heading} tabIndex={-1}>
                     Flights
@@ -71,7 +79,7 @@ export function OfferList({ snapshot, clockOffset, view, onViewChange, onPriceCh
                     {shown.length < all.length && `Showing ${shown.length} of ${all.length}. `}
                     Total price for {plural(criteria.adults, 'adult')}, local times.
                 </p>
-                <ListControls view={view} onChange={onViewChange} onReset={() => reset(DEFAULT_VIEW)} />
+                <ListControls view={view} onChange={changeView} onReset={() => changeView(DEFAULT_VIEW)} />
             </header>
 
             {all.length === 0 && (
@@ -81,18 +89,20 @@ export function OfferList({ snapshot, clockOffset, view, onViewChange, onPriceCh
             )}
             {/* Always on the page, or screen readers would miss the message. */}
             <div role="status">
-                {all.length > 0 && shown.length === 0 && (
-                    <div className="offers-empty">
-                        <p>
-                            {view.maxStops === 0 ? 'No direct flights' : 'No flights with up to 1 stop'}
-                            {running ? ' yet. Some suppliers are still answering.' : ' in this search.'}
-                        </p>
-                        <button className="button" type="button" onClick={() => reset({ ...view, maxStops: null })}>
-                            Show all flights
-                        </button>
-                    </div>
+                {hidesAll ? (
+                    <p className="offers-empty">
+                        {view.maxStops === 0 ? 'No direct flights' : 'No flights with up to 1 stop'}
+                        {running ? ' yet. Some suppliers are still answering.' : ' in this search.'}
+                    </p>
+                ) : (
+                    <p className="visually-hidden">{announcement}</p>
                 )}
             </div>
+            {hidesAll && (
+                <button className="button" type="button" onClick={() => changeView({ ...view, maxStops: null })}>
+                    Show all flights
+                </button>
+            )}
 
             <ul>
                 {shown.map((flight) => (

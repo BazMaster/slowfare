@@ -34,6 +34,12 @@ it('does not announce every new offer', () => {
     expect(announce(5)).toBe(announce(9))
 })
 
+it('does not announce the end again when an offer turns out to be sold out', () => {
+    const announce = (offers: number) =>
+        describeSearch(makeSnapshot({ ...done, offers: Array.from({ length: offers }, () => makeOffer()), suppliers: [answered] })).announcement
+    expect(announce(9)).toBe(announce(8))
+})
+
 it('does not count a supplier that is not asked', () => {
     const skipped = makeRun({ key: 'two', status: 'skipped', finished_at: at(0) })
     expect(describeSearch(makeSnapshot({ suppliers: [makeRun(), skipped] })).detail).toContain('Asking 1 supplier.')

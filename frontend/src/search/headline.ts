@@ -9,6 +9,8 @@ export type Headline = {
     announcement: string
 }
 
+const NO_MORE = 'No more offers will arrive'
+
 const NO_ANSWER = ['failed', 'timed_out', 'skipped']
 
 /** Time from the start of the search to the first offer of any supplier. */
@@ -43,16 +45,17 @@ export function describeSearch(snapshot: Snapshot): Headline {
     if (silent === suppliers && suppliers > 0) {
         return offers === 0
             ? finished('No supplier answered', 'Every supplier failed this time. Try the search again.')
-            : finished(found, 'No supplier answered in full. These are the offers we have.')
+            : finished(found, 'No supplier answered in full. These are the offers we have.', NO_MORE)
     }
 
     const gaps = silent === 0 ? null : `${silent} of ${plural(suppliers, 'supplier')} did not answer in full`
     if (offers === 0) {
         return finished('No flights found', gaps ? `${gaps}, so there may be more.` : 'Try another date or route.')
     }
-    return finished(found, [`Completed in ${total}`, firstOffers, gaps].filter(Boolean).join(' · '))
+    return finished(found, [`Completed in ${total}`, firstOffers, gaps].filter(Boolean).join(' · '), NO_MORE)
 }
 
-function finished(title: string, detail: string): Headline {
-    return { title, detail, announcement: `Search finished. ${title}.` }
+/** "spoken" has no numbers when offers were found: a sold out offer changes them after the end. */
+function finished(title: string, detail: string, spoken = title): Headline {
+    return { title, detail, announcement: `Search finished. ${spoken}.` }
 }

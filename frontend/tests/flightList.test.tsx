@@ -33,7 +33,9 @@ beforeEach(() => {
     answers = {}
     snapshot = makeSnapshot({ suppliers, offers: [withStop, direct] })
     vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
-        const reply = (data: unknown, status = 200) => Response.json({ data }, { status })
+        // Not a real Response: reading its body takes an unknown time, and `receive` has to know when the page is ready.
+        const reply = (data: unknown, status = 200) =>
+            ({ status, ok: status < 400, headers: new Headers(), json: async () => ({ data }) }) as Response
         if (path === '/api/searches' && init.method === 'POST') return reply({ ...snapshot, id: 'search-2' }, 201)
         if (path.startsWith('/api/searches/')) return reply({ ...snapshot, id: path.split('/').at(-1) })
         const selection = answers[path.split('/')[3] ?? '']?.()
@@ -52,7 +54,10 @@ const open = async (query = '') => {
 /** The server has a new state of the search, and the page hears about it. */
 const receive = async (offers: Offer[], part: Partial<Snapshot> = {}) => {
     snapshot = { ...snapshot, ...part, version: snapshot.version + 1, offers }
-    await act(async () => signal())
+    await act(async () => {
+        signal()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+    })
 }
 
 const cards = () => [...document.querySelectorAll<HTMLElement>('.flight')]
@@ -125,7 +130,7 @@ describe('one flight from several suppliers', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Select 08:15 flight for €180.00 from Supplier Two' }))
         const dialog = within(await screen.findByRole('dialog', { name: 'No longer available' }))
-        expect(await dialog.findByText('Supplier One sells the same flight for €200.00.')).toBeTruthy()
+        expect(await dialog.findByText(/^Supplier One sells the same flight for €200\.00\. Baggage and fare rules may differ\.$/)).toBeTruthy()
 
         await userEvent.click(dialog.getByRole('button', { name: 'Back to offers' }))
         expect(prices()).toEqual(['€200.00'])
@@ -143,7 +148,7 @@ describe('one flight from several suppliers', () => {
 
         await userEvent.click(screen.getByRole('button', { name: /from Supplier Two$/ }))
         const dialog = within(await screen.findByRole('dialog', { name: 'The price has changed' }))
-        expect(dialog.getByText('Supplier One sells the same flight for €200.00.')).toBeTruthy()
+        expect(dialog.getByText(/^Supplier One sells the same flight for €200\.00\. Baggage and fare rules may differ\.$/)).toBeTruthy()
 
         await userEvent.click(dialog.getByRole('button', { name: 'Keep looking' }))
         await waitFor(() => expect(prices()).toEqual(['€200.00']))
@@ -171,12 +176,44 @@ describe('one flight from several suppliers', () => {
     })
 })
 
+describe('focus', () => {
+    it('moves to the heading when the list changes after the dialog is closed', async () => {
+        await open()
+        const select = screen.getByRole('button', { name: /€200\.00/ })
+        select.focus()
+        await receive([withStop, direct])
+        expect(document.activeElement).toBe(select)
+
+        await receive([withStop])
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Flights' }))
+    })
+
+    it('stays where it is when something else on the page is in use', async () => {
+        await open()
+        screen.getByRole('button', { name: /€200\.00/ }).focus()
+        const date = screen.getByLabelText('Date')
+        date.focus()
+        await receive([withStop])
+        expect(document.activeElement).toBe(date)
+    })
+})
+
 describe('filter and order', () => {
+    it('tells screen readers about a change of the view, but not about every offer', async () => {
+        await open()
+        await userEvent.click(radio('Direct'))
+        const message = screen.getByText('Showing 1 of 2 flights, sorted by price.')
+        expect(message.closest('[role=status]')).toBeTruthy()
+
+        await receive([withStop, direct, makeFlightOffer('new', 'two')])
+        expect(message.textContent).toBe('Showing 1 of 2 flights, sorted by price.')
+    })
+
     it('applies to offers that are here and to those that arrive later', async () => {
         await open()
         await userEvent.click(radio('Direct'))
         expect(prices()).toEqual(['€200.00'])
-        expect(screen.getByText(/Showing 1 of 2/)).toBeTruthy()
+        expect(screen.getByText(/Showing 1 of 2\. /)).toBeTruthy()
 
         const cheaperStop = makeFlightOffer('stop-two', 'two', { price: 5000, stops: 1 })
         const cheaperDirect = makeFlightOffer('new', 'two', { price: 6000 })

@@ -26,6 +26,7 @@ export function PriceCheckDialog({ result, supplierName, alternative, checkingId
     const otherSupplier = alternative && (
         <p>
             {supplierName(alternative.supplier)} sells the same flight for {formatMoney(alternative.price)}.
+            Baggage and fare rules may differ.
         </p>
     )
     const checkAgain = (label: string) => (

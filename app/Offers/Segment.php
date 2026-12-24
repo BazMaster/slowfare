@@ -36,7 +36,7 @@ final readonly class Segment
 
     /**
      * Two characters for the airline (at least one is a letter), up to four digits, and sometimes one letter.
-     * A number in any other form only loses its spaces: we must not guess what it means.
+     * A number in any other form only gets capital letters and no spaces: we must not guess what it means.
      */
     private static function normalize(string $flightNumber): string
     {
